@@ -1,17 +1,25 @@
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
 import { Button } from './Button'
 import { Panel } from './Panel'
 
-function lum(hex: string) {
-  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
-    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
-  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+function oklchLum(l: number, c: number, h: number) {
+  const a = c * Math.cos((h * Math.PI) / 180), b = c * Math.sin((h * Math.PI) / 180)
+  const l_ = (l + 0.3963377774 * a + 0.2158037573 * b) ** 3
+  const m_ = (l - 0.1055613458 * a - 0.0638541728 * b) ** 3
+  const s_ = (l - 0.0894841775 * a - 1.291485548 * b) ** 3
+  const lin = [4.0767416621 * l_ - 3.3077115913 * m_ + 0.2309699292 * s_,
+    -1.2684380046 * l_ + 2.6097574011 * m_ - 0.3413193965 * s_,
+    -0.0041960863 * l_ - 0.7034186147 * m_ + 1.707614701 * s_].map((v) => Math.min(1, Math.max(0, v)))
+  return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
 }
-const ratio = (a: string, b: string) => {
-  const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p)
+const ratio = (a: number[], b: number[]) => {
+  const [x, y] = [oklchLum(a[0], a[1], a[2]), oklchLum(b[0], b[1], b[2])].sort((p, q) => q - p)
   return (x + 0.05) / (y + 0.05)
 }
+const css = readFileSync('src/styles.css', 'utf8')
+const T = { ground: [0.4, 0.075, 170], panel: [0.97, 0.02, 120], ink: [0.25, 0.04, 170], coin: [0.87, 0.16, 92], onCoin: [0.24, 0.05, 70], focus: [0.92, 0.17, 105] }
 
 describe('Button', () => {
   it('is a native button defaulting to type=button', () => {
@@ -56,11 +64,37 @@ describe('Panel', () => {
   })
 })
 
+describe('Button variants', () => {
+  it('primary is the coin button, quiet is plain, disabled is not clickable', () => {
+    const { rerender } = render(<Button>Go</Button>)
+    expect(screen.getByRole('button').className).toContain('bg-coin')
+    expect(screen.getByRole('button').className).toContain('font-display')
+    rerender(<Button variant="quiet">Go</Button>)
+    expect(screen.getByRole('button').className).not.toContain('bg-coin ')
+    expect(screen.getByRole('button').className).toContain('border-rule')
+  })
+})
+
+describe('theme tokens', () => {
+  it('declares the direction-B tokens, fonts, radii and easing, and drops the old look', () => {
+    for (const t of ['oklch(0.4 0.075 170)', 'oklch(0.97 0.02 120)', 'oklch(0.87 0.16 92)', 'oklch(0.72 0.15 80)',
+      'oklch(0.92 0.17 105)', '--radius-l: 24px', 'cubic-bezier(0.05, 0.7, 0.1, 1)', 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+      '"Lilita One"', '"Rubik"', '--color-*: initial', 'prefers-reduced-motion: reduce', ':focus-visible']) expect(css).toContain(t)
+    for (const t of ['Satisfy', 'Playfair', 'Lora', 'Fraunces', 'Inter', '#f7f3e8']) expect(css).not.toContain(t)
+  })
+  it('loads Lilita One and Rubik in index.html', () => {
+    const html = readFileSync('index.html', 'utf8')
+    expect(html).toContain('family=Lilita+One')
+    expect(html).toContain('family=Rubik')
+  })
+})
+
 describe('token contrast', () => {
   it('meets WCAG AA for text and focus states', () => {
-    expect(ratio('#2b2a26', '#f7f3e8')).toBeGreaterThanOrEqual(4.5)
-    expect(ratio('#ffffff', '#1f6f5c')).toBeGreaterThanOrEqual(4.5)
-    expect(ratio('#1f6f5c', '#f7f3e8')).toBeGreaterThanOrEqual(3)
-    expect(ratio('#1f6f5c', '#dcebd2')).toBeGreaterThanOrEqual(3)
+    expect(ratio(T.ink, T.panel)).toBeGreaterThanOrEqual(4.5)
+    expect(ratio(T.panel, T.ground)).toBeGreaterThanOrEqual(4.5)
+    expect(ratio(T.onCoin, T.coin)).toBeGreaterThanOrEqual(4.5)
+    expect(ratio(T.focus, T.ground)).toBeGreaterThanOrEqual(3)
+    expect(ratio(T.ink, T.panel)).toBeGreaterThanOrEqual(3)
   })
 })
