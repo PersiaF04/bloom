@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import type { PlantSpec, TimerProps } from '../contracts'
 import { Seedling } from '../plants/Seedling'
 import { Button } from '../ui/Button'
-import { Panel } from '../ui/Panel'
+import './tray.css'
 
 export interface FocusScreenProps extends TimerProps {
   spec: PlantSpec
@@ -10,7 +10,7 @@ export interface FocusScreenProps extends TimerProps {
   debug?: boolean
 }
 
-const LENGTHS = [15, 25, 50]
+const PACKETS = [{ m: 15, plant: 'flower' }, { m: 25, plant: 'bush' }, { m: 50, plant: 'tree' }]
 const R = 54
 const C = 2 * Math.PI * R
 
@@ -23,7 +23,7 @@ export function FocusScreen({ state, onStart, onCancel, spec, garden, debug = fa
   const progress = state.status === 'done' ? 1 : active ? Math.min(1, Math.max(0, state.elapsed / total)) : 0
   const left = Math.max(0, Math.ceil((total - state.elapsed) / 1000))
   const clock = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
-  const options = debug ? [1, ...LENGTHS] : LENGTHS
+  const options = debug ? [{ m: 1, plant: 'test' }, ...PACKETS] : PACKETS
 
   // jsdom lacks showModal/close, so fall back to toggling `open`.
   const openDialog = () => (dialog.current?.showModal ? dialog.current.showModal() : dialog.current?.setAttribute('open', ''))
@@ -37,6 +37,8 @@ export function FocusScreen({ state, onStart, onCancel, spec, garden, debug = fa
   return (
     <main className="mx-auto max-w-xl p-6 text-center">
       <h1 className="text-2xl font-semibold">Focus</h1>
+      <p className="text-ink-2">Pick a seed packet, then focus until it has grown. Longer sessions grow bigger plants.</p>
+      {garden && <section aria-label="Your garden" className="my-4">{garden}</section>}
       <div className="relative mx-auto my-4 w-fit">
         <svg viewBox="0 0 120 120" width={260} height={260} aria-hidden="true" className="absolute inset-0">
           <circle cx="60" cy="60" r={R} fill="none" stroke="currentColor" strokeOpacity="0.15" strokeWidth="4" />
@@ -59,16 +61,19 @@ export function FocusScreen({ state, onStart, onCancel, spec, garden, debug = fa
         <Button variant="quiet" onClick={openDialog}>Give up</Button>
       ) : (
         <>
-          <fieldset className="mb-4">
-            <legend className="mb-2">Session length</legend>
-            {options.map((m) => (
-              <label key={m} className="mx-2 inline-flex items-center gap-1">
-                <input type="radio" name="length" value={m} checked={minutes === m} onChange={() => setMinutes(m)} />
-                {m} min{m === 1 ? ' (debug)' : ''}
-              </label>
+          <fieldset className="packets">
+            <legend>Seed packet</legend>
+            {options.map(({ m, plant }) => (
+              <div key={m} className="packet">
+                <label>
+                  <input type="radio" name="length" value={m} checked={minutes === m} onChange={() => setMinutes(m)} />
+                  <span>{m} min{m === 1 ? ' (debug)' : ''}</span>
+                </label>
+                <small>{plant}</small>
+              </div>
             ))}
           </fieldset>
-          <Button className="text-xl px-10 py-4" onClick={() => { setWilted(false); onStart(minutes) }}>Start focusing</Button>
+          <Button className="go" onClick={() => { setWilted(false); onStart(minutes) }}>Start focusing</Button>
         </>
       )}
       <dialog ref={dialog} aria-labelledby="give-up-title" onCancel={() => closeDialog()}>
@@ -77,7 +82,6 @@ export function FocusScreen({ state, onStart, onCancel, spec, garden, debug = fa
         <Button variant="quiet" autoFocus onClick={closeDialog}>Keep going</Button>
         <Button onClick={confirm}>Yes, give up</Button>
       </dialog>
-      {garden && <Panel tone="meadow" className="mt-8" aria-label="Your garden">{garden}</Panel>}
     </main>
   )
 }
