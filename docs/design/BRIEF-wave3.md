@@ -98,3 +98,25 @@ Two extra contracts; world-canvas and world-screen mount them.
   fireflies, a warm sky gradient keyed to local time; a quiet nature bed (birdsong by day, crickets at night,
   water lapping) synthesized in WebAudio, under its own toggle. Cosy and grounded: no fairies, sparkles or hearts.
   Reduced motion: particles freeze or hide, sounds unchanged unless sound is off.
+
+## Shared team island (Persia, 2026-11-30)
+Bloom's distinctive feature: a team's focus grows one shared island, live.
+- **Teams without sign-in:** "Create a team island" returns a short invite code/link (high entropy, e.g. 10
+  chars); "Join" takes the code and a display name. Membership is a random member id kept in localStorage.
+- **What is shared:** per finished session only `{ memberId, displayName, sessionId, minutes, species, hue, at }`;
+  task names stay private unless the member turns on "share task names". Abandoned attempts are not shared.
+- **API (Vercel Functions, `api/team/*`):** `POST /api/team` -> `{ code }`; `POST /api/team/:code/join` ->
+  `{ memberId }`; `POST /api/team/:code/plants` (append); `GET /api/team/:code/plants?since=<cursor>` -> new plants
+  plus members. Storage is behind a `TeamStore` interface (`src/team/store.ts`): an in-memory/test store now, the
+  real store (Vercel Blob or Upstash Redis, pending Persia's go-ahead) behind the same interface.
+- **World:** a Team toggle switches the island to the team view: each member gets a district with a coloured banner
+  and name sign; new teammate plants arrive with the drop-and-bounce and a small HUD toast ("Sam grew a tree, 50
+  min"); a member list in the HUD with today's focus minutes. Polls every 10 s while visible (SSE later).
+- **Offline:** your plants queue locally and post when back online; your own island keeps working without the team.
+- Tone as above: a cosy game, not cutesy.
+
+## Creature behaviour (Persia, 2026-11-30: "the creatures should move")
+Make the wildlife feel alive, not orbiting: bees flit flower to flower and hover; butterflies meander, flutter and
+land; birds fly in from the edge, land on trees/fences, hop, and take off when the camera nears; a few ground critters
+(rabbit, hedgehog, frog) wander paths and hop away when tapped. Chunky low-poly models (not boxes), colours from the
+warm palette (no pink). Instanced, poses written in useFrame, capped counts; reduced motion freezes them in place.
