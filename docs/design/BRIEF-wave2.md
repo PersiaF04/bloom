@@ -1,6 +1,6 @@
 # Bloom wave 2: README standard, architecture model, and the 3D garden
 
-Repo: PersiaF04/bloom (Vite + React 19 + Tailwind 4, TypeScript, Vitest, Playwright). Live: https://bloom-focus.vercel.app
+Repo: PersiaF04/bloom (Vite + React 19 + Tailwind 4, TypeScript, Vitest, Playwright). Live: https://bloom-focus-pink.vercel.app
 (production from main; a preview per PR). Read BRIEF.md, AGENTS.md, CLAUDE.md and docs/decisions.md first.
 
 Rules for every task: small PRs (50-150 changed lines, never over 200; tests count, lockfiles and generated files don't),

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Session } from '../contracts'
 import { Matrix4, Vector3 } from 'three'
 import { buildInstances, drawCalls, hslHex } from './instances'
-import { motionMatrix, ownedGroups } from './InstancedPlants'
+import { motionMatrix, ownedGroups, pickOwner } from './InstancedPlants'
 import { placeSessions } from './placement'
 import { plant3dSpec } from './spec'
 
@@ -50,6 +50,10 @@ describe('instancing', () => {
     const ss = [...mk(2, 15), ...mk(1, 50)], g = ownedGroups(ss.map(plant3dSpec), placeSessions(ss, []))
     expect(g.map(({ key, shape, instances }) => ({ key, shape, instances }))).toEqual(build(ss))
     expect(g.find((x) => x.key === 'tree:crown')!.owners.map((o) => o.sessionId)).toEqual([ss[2].id, ss[2].id])
+  })
+  it('picks the session owning an instance and ignores misses', () => {
+    const ss = mk(3, 15), [petal] = ownedGroups(ss.map(plant3dSpec), placeSessions(ss, [])).filter((x) => x.key === 'flower:petal')
+    expect([pickOwner(petal, 2), pickOwner(petal, 9), pickOwner(petal)]).toEqual([ss[2].id, null, null])
   })
   it('motion is identity at rest, squashes about the ground point, drops in while small and sways the top', () => {
     const at = (y: number, sway: number, s: number) => new Vector3(2, y, 3).applyMatrix4(motionMatrix(2, 3, { sway, scale: [s, s, s] }))

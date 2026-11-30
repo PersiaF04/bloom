@@ -8,3 +8,11 @@
 .packet:has(input:focus-visible) { outline: 3px solid var(--color-ink); outline-offset: 2px; }
 .go { width: 100%; max-width: 24rem; padding: 20px 32px; font-size: 1.625rem; }
 @media (prefers-reduced-motion: reduce) { .packet { transform: none !important; } }
+
+.tray-embedded { pointer-events: auto; max-width: 28rem; margin: 0 auto; padding: 16px; border-radius: 20px; background: color-mix(in oklch, var(--color-surface, #fff) 92%, transparent); color: var(--color-ink); }
+.tray-bar { height: 12px; margin: 12px 0; border-radius: 999px; background: color-mix(in oklch, var(--color-ink) 15%, transparent); overflow: hidden; }
+.tray-bar span { display: block; height: 100%; border-radius: inherit; background: var(--color-ink); transition: width 0.25s linear; }
+.tray-task { display: grid; gap: 4px; margin-bottom: 12px; text-align: left; font-weight: 600; }
+.tray-task input { padding: 10px 12px; border: 2px solid var(--color-rule); border-radius: 10px; font: inherit; background: #fff; color: var(--color-ink); }
+.tray-task input:focus-visible { outline: 3px solid var(--color-ink); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .tray-bar span { transition: none; } }
