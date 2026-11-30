@@ -1,6 +1,6 @@
 # Batched production deploys: once VERCEL_DEPLOY_HOOK is set (a Vercel deploy hook for main) and main's
 # automatic deploys are turned off in vercel.json, this deploys main at most once per merge burst: each
-# push to main restarts a 20-minute quiet period, and a 3-hourly run catches anything left over.
+# push to main restarts a quiet period (repo variable DEPLOY_QUIET_MIN, default 20; set 2 for a hack's final hour), and a 3-hourly run catches anything left over.
 name: deploy-batched
 on:
   push:
@@ -15,7 +15,8 @@ jobs:
     steps:
       - name: Quiet period (a newer push cancels this run)
         if: github.event_name == 'push'
-        run: sleep 1200
+        run: sleep $(( ${QUIET:-20} * 60 ))
+        env: { QUIET: "${{ vars.DEPLOY_QUIET_MIN }}" }
       - name: Trigger the Vercel deploy hook
         env: { HOOK: "${{ secrets.VERCEL_DEPLOY_HOOK }}" }
         run: |
