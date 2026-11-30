@@ -8,6 +8,7 @@ export const TEAM_KEY = 'bloom:team'
 export const TEAM_QUEUE_KEY = 'bloom:team-queue'
 export const TEAM_POLL_MS = 10_000
 const MAX_PAGES = 10
+const MAX_FLUSH = 500
 
 /** `sharedThrough`: sessions finished at or before this are already queued or were before joining. */
 export interface Membership { code: string; memberId: string; displayName: string; joinedAt: number; shareTasks: boolean; sharedThrough: number }
@@ -30,26 +31,31 @@ export function createTeamClient(opts: TeamClientOptions = {}) {
   const base = opts.base ?? '/api/team'
   const now = opts.now ?? Date.now
   const memory = new Map<string, string>() // used when localStorage is unavailable or throws
+  const diverged = new Set<string>() // keys whose last persist failed: memory is the source of truth for them
 
   const read = <T>(key: string, fallback: T): T => {
     try {
-      const raw = storage ? storage.getItem(key) : memory.get(key) ?? null
+      const raw = storage && !diverged.has(key) ? storage.getItem(key) : memory.get(key) ?? null
       return raw === null ? fallback : (JSON.parse(raw) as T)
     } catch { return fallback }
   }
   const write = (key: string, value: unknown) => {
     const raw = JSON.stringify(value)
     memory.set(key, raw)
-    try { if (value === null) storage?.removeItem(key); else storage?.setItem(key, raw) } catch { /* memory copy remains */ }
+    try {
+      if (value === null) storage?.removeItem(key); else storage?.setItem(key, raw)
+      diverged.delete(key)
+    } catch { diverged.add(key) /* memory copy stays authoritative so a failed write can't resurrect old data */ }
   }
 
   async function request<T>(path: string, init?: RequestInit): Promise<T> {
-    const res = await doFetch(`${base}${path}`, { ...init, headers: { 'content-type': 'application/json' } })
+    const res = await doFetch(`${base}${path}`, { ...init, headers: { 'content-type': 'application/json', ...init?.headers } })
     const body = await res.json().catch(() => ({}))
     if (!res.ok) throw new TeamRequestError(res.status, typeof body?.error === 'string' ? body.error : 'error')
     return body as T
   }
-  const post = <T>(path: string, body: unknown) => request<T>(path, { method: 'POST', body: JSON.stringify(body) })
+  const post = <T>(path: string, body: unknown, headers?: Record<string, string>) =>
+    request<T>(path, { method: 'POST', body: JSON.stringify(body), headers })
 
   const membership = () => read<Membership | null>(TEAM_KEY, null)
   const queued = () => read<PlantInput[]>(TEAM_QUEUE_KEY, [])
@@ -91,9 +97,10 @@ export function createTeamClient(opts: TeamClientOptions = {}) {
       const m = membership()
       let sent = 0
       // Re-reads the head each time, so sessions queued while a flush is running go out in the same flush.
-      for (let item = queued()[0]; item; item = queued()[0]) {
+      // Hard cap per flush as a backstop against any request loop.
+      for (let item = queued()[0], n = 0; item && n < MAX_FLUSH; item = queued()[0], n++) {
         if (m && item.memberId === m.memberId) {
-          try { await post(`/${m.code}/plants`, item); sent++ } catch (err) {
+          try { await post(`/${m.code}/plants`, item, { 'idempotency-key': item.sessionId }); sent++ } catch (err) {
             if (!(err instanceof TeamRequestError) || err.status === 429 || err.status >= 500) break
           }
         }
@@ -125,7 +132,12 @@ export function createTeamClient(opts: TeamClientOptions = {}) {
   return {
     membership, queued, join, enqueue, flush, poll,
     create: async (displayName: string) => join((await post<{ code: string }>('', {})).code, displayName),
-    setShareTasks: (shareTasks: boolean) => { const m = membership(); if (m) write(TEAM_KEY, { ...m, shareTasks }) },
+    setShareTasks: (shareTasks: boolean) => {
+      const m = membership()
+      if (!m) return
+      write(TEAM_KEY, { ...m, shareTasks })
+      if (!shareTasks) write(TEAM_QUEUE_KEY, queued().map((q) => { const c = { ...q }; delete c.task; delete c.shareTask; return c }))
+    },
     leave: () => { write(TEAM_KEY, null); write(TEAM_QUEUE_KEY, []) },
   }
 }
@@ -141,12 +153,13 @@ export function startTeamPolling(tick: () => unknown, intervalMs = TEAM_POLL_MS,
     run()
     timer = setInterval(run, intervalMs)
   }
+  const onOnline = () => { if (doc.visibilityState === 'visible') run() }
   doc.addEventListener('visibilitychange', sync)
-  win.addEventListener('online', run)
+  win.addEventListener('online', onOnline)
   sync()
   return () => {
     if (timer !== null) clearInterval(timer)
     doc.removeEventListener('visibilitychange', sync)
-    win.removeEventListener('online', run)
+    win.removeEventListener('online', onOnline)
   }
 }

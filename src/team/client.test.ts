@@ -77,6 +77,25 @@ describe('team client', () => {
     expect(c.queued()).toEqual([])
   })
 
+  it('posts each item exactly once when localStorage writes fail but reads work', async () => {
+    const stale = Object.create(null) as Record<string, string>
+    const store = {
+      getItem: (k: string) => stale[k] ?? null,
+      setItem: () => { throw new Error('QuotaExceededError') },
+      removeItem: () => undefined,
+    } as unknown as Storage
+    stale['bloom:team'] = JSON.stringify({ code: 'abc234defg', memberId: 'm1', displayName: 'S', joinedAt: 0, shareTasks: false, sharedThrough: 0 })
+    const fetch = vi.fn(async (...args: [unknown, RequestInit?]) => { void args; return new Response('{}', { status: 200 }) })
+    const c = createTeamClient({ fetch: fetch as unknown as typeof globalThis.fetch, storage: store })
+    c.enqueue([session('a', 1), session('b', 2)])
+    expect(await c.flush()).toBe(2)
+    expect(await c.flush()).toBe(0)
+    expect(fetch).toHaveBeenCalledTimes(2)
+    const keys = fetch.mock.calls.map(([, init]) => (init?.headers as Record<string, string>)['idempotency-key'])
+    expect(keys).toEqual(['a', 'b'])
+    expect(c.enqueue([session('a', 1), session('b', 2)])).toBe(0) // watermark not stale
+  })
+
   it('merges polls by cursor without duplicates and reports only new arrivals', async () => {
     const server = fakeServer()
     const sam = createTeamClient({ fetch: server.fetch, now: () => NOW })
