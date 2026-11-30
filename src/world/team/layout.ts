@@ -1,11 +1,11 @@
 import { hashId } from '../../garden3d/spec'
-import type { Species } from '../../wave2/contracts'
+import type { Member, SharedPlant } from '../../team/contracts'
 import type { Bounds, CameraTarget, District, Slot } from '../contracts'
 import { DISTRICT_COLS } from '../layout'
 
-/** The fields the team view reads; SharedPlant and Member from src/team/contracts satisfy these. */
-export interface TeamPlantIn { memberId: string; displayName: string; sessionId: string; minutes: number; at: number; species?: Species; hue?: number; task?: string }
-export interface TeamMemberIn { id: string; displayName: string }
+/** The fields the team view reads from src/team/contracts (tests and previews may omit the optional ones). */
+export type TeamPlantIn = Pick<SharedPlant, 'memberId' | 'displayName' | 'sessionId' | 'minutes' | 'at'> & Partial<Pick<SharedPlant, 'species' | 'hue' | 'task'>>
+export type TeamMemberIn = Pick<Member, 'id' | 'displayName'>
 /** A member's district. `week` holds the member id so TerrainTiles' keyed signs are reused unchanged. */
 export interface TeamDistrict extends District { memberId: string; banner: string }
 export interface TeamLayout { slots: Slot[]; districts: TeamDistrict[]; bounds: Bounds; home: CameraTarget }
