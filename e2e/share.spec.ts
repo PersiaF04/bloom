@@ -66,10 +66,13 @@ test('real export: card holds every plant of a larger garden', async ({ page }, 
   const card = page.getByLabel('Garden card')
   await expect(card.getByRole('listitem')).toHaveCount(12)
   await expect(card.getByText('Total focus: 300 min')).toHaveCount(1)
-  const box = await card.evaluate((el) => ({
-    w: Math.max(el.scrollWidth, el.offsetWidth), h: Math.max(el.scrollHeight, el.offsetHeight),
-    lastBottom: Math.max(...[...el.querySelectorAll('li')].map((li) => li.getBoundingClientRect().bottom)) - el.getBoundingClientRect().top,
-  }))
+  const box = await card.evaluate((node) => {
+    const el = node as HTMLElement
+    return {
+      w: Math.max(el.scrollWidth, el.offsetWidth), h: Math.max(el.scrollHeight, el.offsetHeight),
+      lastBottom: Math.max(...[...el.querySelectorAll('li')].map((li) => li.getBoundingClientRect().bottom)) - el.getBoundingClientRect().top,
+    }
+  })
   expect(box.h).toBeGreaterThanOrEqual(box.lastBottom)
 
   const r = await inspect(page, await download(page, info.outputPath('full-garden.png')))
