@@ -21,7 +21,7 @@ Students and remote workers who want a gentle, beautiful nudge to focus, opening
 Plus a designed 404 and a "storage unavailable" error state.
 
 ## Stack (decided at kickoff; see docs/decisions.md)
-Vite + React + TypeScript, Tailwind v4 with custom tokens (no default palette), owned shadcn-style components restyled, Motion for transitions (with reduced-motion fallbacks), localStorage behind a small storage module, html-to-image or canvas for the PNG. Deployed to GitHub Pages (base path `/bloom/`).
+Vite + React + TypeScript, Tailwind v4 with custom tokens (no default palette), owned shadcn-style components restyled, Motion for transitions (with reduced-motion fallbacks), localStorage behind a small storage module, html-to-image or canvas for the PNG. Deployed on Vercel (project `bloom-focus`): production from main, a preview URL for every PR; Vite base path `/`.
 
 ## Acceptance checks
 - Vitest unit tests: storage (save/load/corrupt data), timer state machine (start, tick, finish, abandon), plant generation (deterministic from a seed).
