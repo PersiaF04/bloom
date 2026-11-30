@@ -22,12 +22,12 @@ export function makeCapture(gl: Renderer, scene: unknown, camera: unknown): Capt
 
 export function releaseRenderer(gl: Pick<Renderer, 'dispose' | 'forceContextLoss'>) { gl.dispose(); gl.forceContextLoss() }
 
+// Registers capture whenever the renderer or callback changes, but releases the renderer only on
+// unmount: a new (inline) onCaptureReady must never dispose a live WebGL context.
 function Registrar({ onCaptureReady }: { onCaptureReady?: (c: CaptureFn) => void }) {
   const { gl, scene, camera } = useThree()
-  useEffect(() => {
-    onCaptureReady?.(makeCapture(gl, scene, camera))
-    return () => releaseRenderer(gl)
-  }, [gl, scene, camera, onCaptureReady])
+  useEffect(() => { onCaptureReady?.(makeCapture(gl, scene, camera)) }, [gl, scene, camera, onCaptureReady])
+  useEffect(() => () => releaseRenderer(gl), [gl])
   return null
 }
 
