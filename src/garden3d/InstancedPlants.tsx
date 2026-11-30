@@ -1,15 +1,44 @@
 import { useLayoutEffect, useMemo, useRef, type ReactElement } from 'react'
-import { Color, Object3D, type InstancedMesh } from 'three'
+import { useFrame } from '@react-three/fiber'
+import { Color, Matrix4, Object3D, type InstancedMesh } from 'three'
 import type { Placement, Plant3DSpec } from '../wave2/contracts'
 import { buildInstances, type Group, type Shape } from './instances'
+import type { PlantFrame } from './usePlantMotion'
+
+export type FrameRef = { current: ReadonlyMap<string, PlantFrame> | null } // motion frames: a ref, never React state
+export interface OwnedGroup extends Group { owners: Placement[] } // + the placement owning each instance, same grouping as buildInstances
+export function ownedGroups(plants: Plant3DSpec[], placements: Placement[], wilted?: ReadonlySet<string>): OwnedGroup[] {
+  const at = new Map(placements.map((p) => [p.sessionId, p])), out = new Map<string, OwnedGroup>()
+  for (const p of plants) {
+    const pl = at.get(p.sessionId)
+    for (const g of pl ? buildInstances([p], [pl], wilted) : []) {
+      const o = out.get(g.key) ?? out.set(g.key, { ...g, instances: [], owners: [] }).get(g.key)!
+      g.instances.forEach((i) => { o.instances.push(i); o.owners.push(pl!) })
+    }
+  }
+  return [...out.values()]
+}
+const tmp = new Matrix4(), mat = new Matrix4()
+/** Plant transform about its ground point: falls from 1.6 up while undersized, squash/stretch scale, then sway. */
+export function motionMatrix(bx: number, bz: number, f: PlantFrame, out = new Matrix4()): Matrix4 {
+  return out.makeTranslation(-bx, 0, -bz).premultiply(tmp.makeScale(...f.scale)).premultiply(tmp.makeRotationZ(f.sway))
+    .premultiply(tmp.makeTranslation(bx, Math.max(0, 1 - f.scale[1]) * 1.6, bz))
+}
 
 const GEOMETRY: Record<Shape, ReactElement> = {
   cylinder: <cylinderGeometry args={[0.5, 0.7, 1, 6]} />,
   blob: <icosahedronGeometry args={[0.5, 1]} />,
 }
 const dummy = new Object3D(), tint = new Color()
-function GroupMesh({ group }: { group: Group }) {
-  const ref = useRef<InstancedMesh>(null)
+function GroupMesh({ group, frames }: { group: OwnedGroup; frames?: FrameRef }) {
+  const ref = useRef<InstancedMesh>(null), base = useRef<Matrix4[]>([]), applied = useRef<unknown>(null)
+  useFrame(() => { // base transform x latest sway/grow frame, only when either changed
+    const m = ref.current, f = frames?.current
+    if (!m || f === applied.current) return
+    group.owners.forEach((o, n) => { const fr = f?.get(o.sessionId); m.setMatrixAt(n, fr ? motionMatrix(o.x, o.z, fr, mat).multiply(base.current[n]) : base.current[n]) })
+    m.instanceMatrix.needsUpdate = true
+    applied.current = f
+  })
   useLayoutEffect(() => {
     const m = ref.current
     if (!m) return
@@ -18,11 +47,11 @@ function GroupMesh({ group }: { group: Group }) {
       dummy.rotation.set(0, i.rotY, i.tilt)
       dummy.scale.set(i.sx, i.sy, i.sz)
       dummy.updateMatrix()
-      m.setMatrixAt(n, dummy.matrix)
+      base.current[n] = dummy.matrix.clone()
       m.setColorAt(n, tint.setHex(i.color))
     })
     m.count = group.instances.length
-    m.instanceMatrix.needsUpdate = true
+    applied.current = base // stale: rewrite on the next frame
     if (m.instanceColor) m.instanceColor.needsUpdate = true
   }, [group])
   return (
@@ -34,7 +63,7 @@ function GroupMesh({ group }: { group: Group }) {
 }
 
 /** One InstancedMesh per species/part: draw calls scale with species, not with sessions. */
-export function InstancedPlants({ plants, placements, wilted }: { plants: Plant3DSpec[]; placements: Placement[]; wilted?: ReadonlySet<string> }) {
-  const groups = useMemo(() => buildInstances(plants, placements, wilted), [plants, placements, wilted])
-  return <group>{groups.map((g) => <GroupMesh key={g.key} group={g} />)}</group>
+export function InstancedPlants({ plants, placements, wilted, frames }: { plants: Plant3DSpec[]; placements: Placement[]; wilted?: ReadonlySet<string>; frames?: FrameRef }) {
+  const groups = useMemo(() => ownedGroups(plants, placements, wilted), [plants, placements, wilted])
+  return <group>{groups.map((g) => <GroupMesh key={g.key} group={g} frames={frames} />)}</group>
 }

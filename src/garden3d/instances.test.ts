@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Session } from '../contracts'
+import { Matrix4, Vector3 } from 'three'
 import { buildInstances, drawCalls, hslHex } from './instances'
+import { motionMatrix, ownedGroups } from './InstancedPlants'
 import { placeSessions } from './placement'
 import { plant3dSpec } from './spec'
 
@@ -43,5 +45,14 @@ describe('instancing', () => {
     const ss = mk(4, 50)
     expect(build([...ss, { ...ss[0], id: 'new' }])[0].instances).toHaveLength(5)
     expect(build(ss.slice(1))[0].instances).toHaveLength(3)
+  })
+  it('owns every instance by placement and matches the pure grouping', () => {
+    const ss = [...mk(2, 15), ...mk(1, 50)], g = ownedGroups(ss.map(plant3dSpec), placeSessions(ss, []))
+    expect(g.map(({ key, shape, instances }) => ({ key, shape, instances }))).toEqual(build(ss))
+    expect(g.find((x) => x.key === 'tree:crown')!.owners.map((o) => o.sessionId)).toEqual([ss[2].id, ss[2].id])
+  })
+  it('motion is identity at rest, squashes about the ground point, drops in while small and sways the top', () => {
+    const at = (y: number, sway: number, s: number) => new Vector3(2, y, 3).applyMatrix4(motionMatrix(2, 3, { sway, scale: [s, s, s] }))
+    expect([motionMatrix(2, 3, { sway: 0, scale: [1, 1, 1] }).equals(new Matrix4()), at(0, 0, 1.2).toArray(), at(1, 0, 1.2).y, at(0, 0, 0.5).y, at(1, 0.1, 1).x < 2]).toEqual([true, [2, 0, 3], 1.2, 0.8, true])
   })
 })
