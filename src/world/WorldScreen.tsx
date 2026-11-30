@@ -13,6 +13,7 @@ import { ReplayBar } from './replay/ReplayBar'
 import { WorldProvider } from './context'
 import type { WorldPlant } from './contracts'
 import type { WorldSession } from './useWorldSession'
+import { useHudInsets } from './useHudInsets'
 import './screen.css'
 
 /** world: the one session owned by Root (a running session survives route changes). nav: main navigation for the top bar.
@@ -50,6 +51,7 @@ function PlantList({ world }: { world: WorldSession }) {
 /** Product screen: full world, game HUD, session log, replay, settings and the first-run tour around the seed tray. */
 export function WorldScreen({ world: s, debug = false, nav, onTaskChange, viewport, share }: WorldScreenProps) {
   const mode = useGardenMode()
+  const root = useRef<HTMLDivElement>(null), insets = useHudInsets(root)
   const [settings, setSettings] = useState(false), tour = useTour()
   const { model, selection, replay, state } = s
   const spec = useMemo(() => generatePlantSpec(state.startedAt ?? 0, state.minutes || 25, 12), [state.startedAt, state.minutes])
@@ -65,7 +67,7 @@ export function WorldScreen({ world: s, debug = false, nav, onTaskChange, viewpo
   }, [state.status, s.handle])
   return (
     <WorldProvider value={s}>
-      <div className="ws" data-testid="world-screen" data-status={state.status}>
+      <div ref={root} className="ws" data-testid="world-screen" data-status={state.status}>
         <header className="ws-top">
           <p className="ws-brand">Bloom</p>
           {nav}
@@ -87,7 +89,7 @@ export function WorldScreen({ world: s, debug = false, nav, onTaskChange, viewpo
           <section className="ws-field" aria-labelledby="ws-h">
             <h1 id="ws-h" className="sr-only">Grow your island, one session at a time.</h1>
             {model.sample && <p role="note" className="ws-sample">{SAMPLE_LABEL}</p>}
-            <div className="ws-stage">{viewport ? viewport(shown) : <GardenViewport sessions={shown} world={model} selection={selection} onReady={(h) => { s.handle.current = h }} />}</div>
+            <div className="ws-stage">{viewport ? viewport(shown) : <GardenViewport sessions={shown} world={model} selection={selection} onReady={(h) => { s.handle.current = h }} insets={insets} />}</div>
             {mode.mode !== '2d' && <PlantList world={s} />}
             <div className="ws-replay"><ReplayBar replay={replay} disabled={model.active !== null} /></div>
           </section>
