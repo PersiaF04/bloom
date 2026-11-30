@@ -3,7 +3,7 @@ import { Canvas, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import type { CaptureFn } from '../wave2/contracts'
 import { IslandTerrain } from './IslandTerrain'
-import { lightFor, sunPosition } from './lighting'
+import { RENDERER, lightFor, sunPosition } from './lighting'
 
 /** Isometric start (azimuth 0.7 rad, as in the prototype), bounded orbit, dpr capped at 2. */
 export const CAMERA = { position: [8.4, 5.2, 7.1] as [number, number, number], fov: 34, near: 0.1, far: 200 }
@@ -38,7 +38,7 @@ export function IslandScene({ hour = 12, children, onCaptureReady, slots = {} }:
   const rig = useMemo(() => lightFor(hour), [hour])
   const pick = (slot: ReactNode, legacy: ReactNode) => (slot === undefined ? legacy : slot)
   return (
-    <Canvas data-testid="island" {...slots.attrs} dpr={DPR} camera={slots.camera ?? CAMERA} orthographic={slots.orthographic} shadows>
+    <Canvas data-testid="island" {...slots.attrs} dpr={DPR} camera={slots.camera ?? CAMERA} orthographic={slots.orthographic} gl={RENDERER} shadows>
       {pick(slots.lights, <><hemisphereLight args={[rig.sky, rig.ground, rig.hemiIntensity]} />
         <directionalLight color={rig.sun} intensity={rig.sunIntensity} position={sunPosition(hour)} castShadow /></>)}
       {pick(slots.terrain, <IslandTerrain />)}

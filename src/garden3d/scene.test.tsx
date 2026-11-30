@@ -2,7 +2,7 @@ import { render } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { CAMERA, CONTROLS, DPR, IslandScene, makeCapture, releaseRenderer } from './IslandScene'
-import { lightFor, sunPosition } from './lighting'
+import { RENDERER, lightFor, sunPosition } from './lighting'
 const h = vi.hoisted(() => ({ canvas: {} as Record<string, unknown> }))
 vi.mock('@react-three/fiber', () => ({ useThree: () => ({ gl: { dispose() {}, forceContextLoss() {} } }), Canvas: ({ children, ...p }: { children: ReactNode }) => { h.canvas = p; return <div data-testid={(p as { 'data-testid': string })['data-testid']}>{children}</div> } }))
 vi.mock('@react-three/drei', () => ({ OrbitControls: () => <i data-part="orbit" /> }))
@@ -62,6 +62,6 @@ describe('override slots', () => {
   it('lets world mode drop orbit, terrain and lights and swap the camera', () => {
     const camera = { zoom: 40 }, { container } = render(<IslandScene slots={{ camera, orthographic: true, lights: null, terrain: null, controls: null, attrs: { 'data-testid': 'world' } }} />)
     expect([parts(container), container.querySelector('hemisphereLight')]).toEqual([[], null])
-    expect(h.canvas).toMatchObject({ 'data-testid': 'world', dpr: [1, 2], camera, orthographic: true })
+    expect(h.canvas).toMatchObject({ 'data-testid': 'world', dpr: [1, 2], camera, orthographic: true, gl: RENDERER })
   })
 })
