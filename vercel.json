@@ -12,6 +12,7 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "main": false,
       "swarm/*": false,
       "design/*": false,
       "docs/*": false,
