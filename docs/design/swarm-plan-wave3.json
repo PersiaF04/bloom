@@ -1,0 +1,839 @@
+{
+  "contracts": [
+    {
+      "id": "wave0-scaffold",
+      "goal": "Freeze additive wave-3 interfaces in src/world/contracts.ts without changing frozen Session or wave-2 contracts: WorldModel, district/tile bounds, growth, active focus, selection, preferences, progression, replay and imperative camera/capture APIs. Add a small WorldContext scaffold and deterministic 0/60/500-session fixtures spanning weeks. Document module exports, persistence keys, DOM selectors and ownership in docs/contracts.md. Reserve task names in a sidecar keyed by session ID. Add pinned PWA and Lighthouse tooling to package files. Keep kind=hack, existing test discovery and real tests; all later PRs run typecheck, lint, unit tests and build, keep modules under 300 lines, and count additions plus deletions toward their line budget.",
+      "owned_paths": [
+        "src/world/contracts.ts",
+        "src/world/context.tsx",
+        "src/world/fixtures.ts",
+        "src/world/contracts.test.ts",
+        "docs/contracts.md",
+        "package.json",
+        "package-lock.json"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run typecheck",
+        "npm run lint",
+        "npm run test:unit",
+        "npm run build"
+      ],
+      "proof": "Conventional Commit PR; commands, exit codes and nonzero test counts; interface/export map, fixture counts and authored diff line count. Explain how optional additions preserve existing consumers.",
+      "deps": [],
+      "max_lines": 150,
+      "e2e": []
+    },
+    {
+      "id": "district-layout",
+      "goal": "Implement a pure tiled-world layout with local-calendar week districts, deterministic collision-free slots, reserved active-focus tile, bounds and ring unlocks every 12 completed plants or new week. Keep existing positions stable across append/reload and derive newest-district home target without moving history. Reuse hashId and existing placement conventions; explain why the radius-capped spiral cannot serve tiled districts. Cover 500 plants, reordered inputs, week boundaries and attempts.",
+      "owned_paths": [
+        "src/world/layout.ts",
+        "src/world/layout.test.ts"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run typecheck",
+        "npm run test:unit -- src/world/layout.test.ts"
+      ],
+      "proof": "Passing tests with nonzero counts; deterministic coordinate and collision assertions for 500 sessions; documented placement adaptation rationale.",
+      "deps": [
+        "wave0-scaffold"
+      ],
+      "max_lines": 150,
+      "e2e": []
+    },
+    {
+      "id": "plant-growth",
+      "goal": "Implement pure age-and-duration growth stages and scales using plant3dSpec/hashId; distinguish seedling, young, mature and wilted attempts. Accept an explicit clock for replay and local-day progression, exclude future sessions, and derive live progress from timer phase duration rather than minutes so debug sessions work.",
+      "owned_paths": [
+        "src/world/growth.ts",
+        "src/world/growth.test.ts"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run typecheck",
+        "npm run test:unit -- src/world/growth.test.ts"
+      ],
+      "proof": "Tests for deterministic stages, time boundaries, debug progress, future exclusion and abandoned stems; exact command results.",
+      "deps": [
+        "wave0-scaffold"
+      ],
+      "max_lines": 130,
+      "e2e": []
+    },
+    {
+      "id": "camera-rig",
+      "goal": "Build an angled orthographic camera controller with damped bounded target, clamped wheel/pinch zoom, one-finger/drag pan, scoped WASD/arrows and imperative home/focus commands. Home fits all world bounds; initial target favors the newest district. Ignore keys in inputs, distinguish taps from drags, clean up listeners and use immediate movement under reduced motion.",
+      "owned_paths": [
+        "src/world/camera/**"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run typecheck",
+        "npm run test:unit -- src/world/camera"
+      ],
+      "proof": "Nonzero tests for bounds, home fit at mobile/desktop aspect ratios, gesture math, keyboard scoping and reduced motion; camera API example.",
+      "deps": [
+        "wave0-scaffold"
+      ],
+      "max_lines": 150,
+      "e2e": []
+    },
+    {
+      "id": "progression-model",
+      "goal": "Define a documented minutes-to-XP/level table, explicit decoration unlocks, streak path/fence/lantern thresholds and a 600-minute pond landmark. Compute rewards from earned sessions only; imports and initial hydration must not masquerade as newly earned level-ups.",
+      "owned_paths": [
+        "src/progression/model.ts",
+        "src/progression/model.test.ts",
+        "docs/progression.md"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run typecheck",
+        "npm run test:unit -- src/progression/model.test.ts"
+      ],
+      "proof": "Threshold/boundary tests, sample and attempt exclusion, and the exact unlock table; command results.",
+      "deps": [
+        "wave0-scaffold"
+      ],
+      "max_lines": 130,
+      "e2e": []
+    },
+    {
+      "id": "preferences",
+      "goal": "Add resilient persisted sound and reduced-motion overrides with system-default behavior. Update capability policy so reduced motion retains calm 3D; explicit 2D, unavailable WebGL and weak hardware still select fallback. Expose storage errors and live preference updates without changing frozen wave-2 types.",
+      "owned_paths": [
+        "src/settings/preferences.ts",
+        "src/settings/preferences.test.ts",
+        "src/garden3d/policy.ts",
+        "src/garden3d/policy.test.ts",
+        "src/garden3d/useGardenMode.ts",
+        "src/garden3d/useGardenMode.test.tsx"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run typecheck",
+        "npm run test:unit -- src/settings/preferences.test.ts src/garden3d/policy.test.ts src/garden3d/useGardenMode.test.tsx"
+      ],
+      "proof": "Tests for system/override precedence, storage failures, weak-device fallback and reduced-motion 3D; explicit wave-2 policy-change rationale.",
+      "deps": [
+        "wave0-scaffold"
+      ],
+      "max_lines": 150,
+      "e2e": []
+    },
+    {
+      "id": "backup-store",
+      "goal": "Implement versioned JSON export/import/reset over Bloom-owned sessions, attempts, task-name sidecar and preferences. Validate finite values, dates, unique IDs, schema version and size before writes; preserve unrelated localStorage keys. Restore prior values after partial failure and report rollback failures honestly. Keep UI confirmation separate.",
+      "owned_paths": [
+        "src/settings/backup.ts",
+        "src/settings/backup.test.ts"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run typecheck",
+        "npm run test:unit -- src/settings/backup.test.ts"
+      ],
+      "proof": "Round-trip, invalid-input, partial-write, rollback and unrelated-key preservation tests; nonzero counts and results.",
+      "deps": [
+        "wave0-scaffold"
+      ],
+      "max_lines": 150,
+      "e2e": []
+    },
+    {
+      "id": "task-metadata",
+      "goal": "Add bounded plain-text task-name sidecar persistence keyed by session/attempt ID, including fallback names for old history, storage errors and a hook for capturing the pending task on completion or abandonment. Preserve frozen Session and existing storage envelopes.",
+      "owned_paths": [
+        "src/focus/taskMetadata.ts",
+        "src/focus/taskMetadata.test.ts"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run typecheck",
+        "npm run test:unit -- src/focus/taskMetadata.test.ts"
+      ],
+      "proof": "Tests for reload, old sessions, empty/oversized names, unsafe markup treated as text and failed storage; command results.",
+      "deps": [
+        "wave0-scaffold"
+      ],
+      "max_lines": 120,
+      "e2e": []
+    },
+    {
+      "id": "audio-engine",
+      "goal": "Create generated WebAudio ambience and planting/bloom/level-up sounds with a small disposable engine. Stay silent by default; only create/resume audio after a user gesture and explicit sound opt-in. Suspend when hidden, honor toggling and release nodes on teardown. Credit original synthesis.",
+      "owned_paths": [
+        "src/audio/engine.ts",
+        "src/audio/engine.test.ts",
+        "docs/audio.md"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run typecheck",
+        "npm run test:unit -- src/audio/engine.test.ts"
+      ],
+      "proof": "AudioContext-spy tests prove no unsolicited playback, gesture gating, mute and cleanup; synthesis credit and command results.",
+      "deps": [
+        "wave0-scaffold"
+      ],
+      "max_lines": 150,
+      "e2e": []
+    },
+    {
+      "id": "world-model",
+      "goal": "Compose layout, growth, attempts and progression into the shared WorldModel. Provide replay filtering, stable live-tile reservation and completion/abandonment handoff without duplicate plants or slot jumps. Keep sample data explicitly separate from earned totals and derive screen-reader summary from the same model.",
+      "owned_paths": [
+        "src/world/model.ts",
+        "src/world/model.test.ts"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run typecheck",
+        "npm run test:unit -- src/world/model.test.ts"
+      ],
+      "proof": "Tests for live-to-earned identity, wilted persistence, sample exclusion, replay endpoints and 500-session composition.",
+      "deps": [
+        "district-layout",
+        "plant-growth",
+        "progression-model"
+      ],
+      "max_lines": 150,
+      "e2e": []
+    },
+    {
+      "id": "tile-terrain",
+      "goal": "Render instanced pond-green tiles and wooden week signs from WorldModel, with a small starter island and newly unlocked rings rising from water. Preserve historical tiles, avoid replay remount flashes, use fades under reduced motion and keep geometry original and token-aligned.",
+      "owned_paths": [
+        "src/world/terrain/**"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run typecheck",
+        "npm run test:unit -- src/world/terrain"
+      ],
+      "proof": "Tests for tile/sign counts, unlock transitions, stable keys and reduced-motion behavior; component render evidence.",
+      "deps": [
+        "district-layout"
+      ],
+      "max_lines": 150,
+      "e2e": []
+    },
+    {
+      "id": "growth-renderer",
+      "goal": "Add a world plant layer around existing InstancedPlants and motion helpers. Apply age scales, live timer growth, replay-entry bounce and persistent wilted stems without rebuilding procedural species. Reserve the active tile and preserve its position on completion; expose instance picking through additive callbacks.",
+      "owned_paths": [
+        "src/world/plants.tsx",
+        "src/world/plants.test.tsx",
+        "src/garden3d/InstancedPlants.tsx",
+        "src/garden3d/instances.test.ts"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run typecheck",
+        "npm run test:unit -- src/world/plants.test.tsx src/garden3d/instances.test.ts"
+      ],
+      "proof": "Tests for per-instance ownership/picking, live growth, age scale, wilt and stable completion placement; demonstrate reuse of wave-2 rendering.",
+      "deps": [
+        "plant-growth",
+        "district-layout"
+      ],
+      "max_lines": 150,
+      "e2e": []
+    },
+    {
+      "id": "focus-effects",
+      "goal": "Render seed drop, completion squash/stretch and a short instanced particle burst driven by focus transitions. Trigger once per real transition, never on historical hydration; selection taps bounce the selected plant. Reduced motion substitutes fades and performs no ongoing animation.",
+      "owned_paths": [
+        "src/world/effects/**"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run typecheck",
+        "npm run test:unit -- src/world/effects"
+      ],
+      "proof": "Tests for transition deduplication, hydration silence, particle lifetime and reduced-motion freeze.",
+      "deps": [
+        "plant-growth"
+      ],
+      "max_lines": 150,
+      "e2e": []
+    },
+    {
+      "id": "world-decorations",
+      "goal": "Render original low-poly paths, fences and lanterns between district plants at documented streak thresholds and a pond landmark at 10 hours. Place decorations in reserved space, exclude samples/attempts from unlocks and make lantern lighting respond to day/night.",
+      "owned_paths": [
+        "src/world/decorations/**"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run typecheck",
+        "npm run test:unit -- src/world/decorations"
+      ],
+      "proof": "Tests for unlock thresholds, deterministic placement and no plant-tile collisions; original-art provenance.",
+      "deps": [
+        "progression-model",
+        "district-layout"
+      ],
+      "max_lines": 150,
+      "e2e": []
+    },
+    {
+      "id": "world-atmosphere",
+      "goal": "Add gently animated surrounding water, drifting clouds and instanced swaying grass with bounded resource counts. Reuse lightFor/sunPosition with a clock that updates across local day/night and tab return; configure soft shadows. Freeze all ambient motion when reduced motion is enabled.",
+      "owned_paths": [
+        "src/world/atmosphere/**"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run typecheck",
+        "npm run test:unit -- src/world/atmosphere"
+      ],
+      "proof": "Tests for clock refresh, deterministic geometry, resource bounds and static reduced-motion frames.",
+      "deps": [
+        "preferences",
+        "district-layout"
+      ],
+      "max_lines": 150,
+      "e2e": []
+    },
+    {
+      "id": "ambient-creatures",
+      "goal": "Create original chunky bees near flowers, butterflies and one bird using shared simple geometry and deterministic animation paths. Bound creature counts independently of session count, avoid per-frame React updates and freeze motion under reduced motion.",
+      "owned_paths": [
+        "src/world/creatures/**"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run typecheck",
+        "npm run test:unit -- src/world/creatures"
+      ],
+      "proof": "Tests for flower-relative bee placement, deterministic paths, capped counts and reduced-motion freeze.",
+      "deps": [
+        "plant-growth"
+      ],
+      "max_lines": 140,
+      "e2e": []
+    },
+    {
+      "id": "plant-selection",
+      "goal": "Build a 3D-anchored accessible plant card showing task, date, duration and growth stage. Extend SessionLog to mirror plant selection, reveal and scroll to the selected row, support keyboard selection and close with Escape. Render only the selected card rather than hundreds of HTML overlays.",
+      "owned_paths": [
+        "src/world/selection/**",
+        "src/hud/SessionLog.tsx",
+        "src/hud/log.test.tsx"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run typecheck",
+        "npm run test:unit -- src/world/selection src/hud/log.test.tsx"
+      ],
+      "proof": "Tests for card content, keyboard selection, collapsed-log expansion, scroll synchronization and focus restoration.",
+      "deps": [
+        "task-metadata",
+        "plant-growth"
+      ],
+      "max_lines": 150,
+      "e2e": []
+    },
+    {
+      "id": "replay-controls",
+      "goal": "Implement an accessible HUD time-lapse range control with play/pause, empty-to-today endpoints, deterministic chronological reveals and replay clock. Preserve selection/camera state on exit, disable conflicting actions during recording and avoid altering stored sessions or running timer progress.",
+      "owned_paths": [
+        "src/world/replay/**"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run typecheck",
+        "npm run test:unit -- src/world/replay"
+      ],
+      "proof": "Tests for ordering, endpoints, pause/resume, keyboard scrubbing, cleanup and unchanged persistence/timer state.",
+      "deps": [
+        "plant-growth"
+      ],
+      "max_lines": 150,
+      "e2e": []
+    },
+    {
+      "id": "world-canvas",
+      "goal": "Compose camera, tiled terrain, instanced plants, selection, effects, atmosphere, creatures and decorations into a lazy-loadable WorldCanvas. Reuse IslandScene/makeCapture through additive override slots, preserve legacy defaults and remove duplicate orbit/terrain only for world mode. Expose home-view capture and canvas recording handles; cap DPR at 2 and publish ready only after a rendered frame.",
+      "owned_paths": [
+        "src/world/WorldCanvas.tsx",
+        "src/world/WorldCanvas.test.tsx",
+        "src/garden3d/IslandScene.tsx",
+        "src/garden3d/scene.test.tsx"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run typecheck",
+        "npm run test:unit -- src/world/WorldCanvas.test.tsx src/garden3d/scene.test.tsx",
+        "npm run build"
+      ],
+      "proof": "Composition and lifecycle tests, lazy chunk evidence, legacy scene compatibility and capture readiness; explain additive scene changes.",
+      "deps": [
+        "camera-rig",
+        "tile-terrain",
+        "growth-renderer",
+        "focus-effects",
+        "world-decorations",
+        "world-atmosphere",
+        "ambient-creatures",
+        "plant-selection"
+      ],
+      "max_lines": 150,
+      "e2e": []
+    },
+    {
+      "id": "world-viewport",
+      "goal": "Extend GardenViewport with optional world-model/control props and a separate lazy WorldCanvas loader. Pass real reduced-motion settings, preserve 2D fallback and context-loss recovery, add branded loading/error states and a world summary. Retain existing Garden3D consumers and avoid importing Three into the eager bundle.",
+      "owned_paths": [
+        "src/garden/GardenViewport.tsx",
+        "src/garden/GardenViewport.test.tsx",
+        "src/garden/viewport.css"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run typecheck",
+        "npm run test:unit -- src/garden/GardenViewport.test.tsx",
+        "npm run build"
+      ],
+      "proof": "Tests for lazy loading, branded loading state, preference propagation, WebGL failure and summary; bundle chunk evidence.",
+      "deps": [
+        "world-canvas",
+        "world-model",
+        "preferences"
+      ],
+      "max_lines": 150,
+      "e2e": []
+    },
+    {
+      "id": "focus-hud",
+      "goal": "Adapt the existing seed tray for embedded world use: task-name input, 15/25/50 choices, debug-only one-minute option, real phase-duration countdown and give-up confirmation. Hide the old standalone pot in embedded mode and remove nested main landmarks; preserve legacy callers through optional props.",
+      "owned_paths": [
+        "src/focus/FocusScreen.tsx",
+        "src/focus/FocusScreen.test.tsx",
+        "src/focus/tray.css"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run typecheck",
+        "npm run test:unit -- src/focus/FocusScreen.test.tsx"
+      ],
+      "proof": "Tests for debug countdown/progress, task input, one primary action, embedded landmarks and cancellation confirmation.",
+      "deps": [
+        "task-metadata"
+      ],
+      "max_lines": 150,
+      "e2e": []
+    },
+    {
+      "id": "settings-panel",
+      "goal": "Create an accessible settings panel for sound, system/reduced/full motion, remembered 2D view, JSON download/import and confirmed garden reset. Use preferences and backup APIs, show actionable validation/storage errors, handle file input safely and emit refresh only after successful mutation.",
+      "owned_paths": [
+        "src/settings/SettingsPanel.tsx",
+        "src/settings/SettingsPanel.test.tsx"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run typecheck",
+        "npm run test:unit -- src/settings/SettingsPanel.test.tsx"
+      ],
+      "proof": "Tests for keyboard dialog handling, reset cancel/confirm, invalid import, successful refresh and failed persistence.",
+      "deps": [
+        "preferences",
+        "backup-store"
+      ],
+      "max_lines": 150,
+      "e2e": []
+    },
+    {
+      "id": "onboarding",
+      "goal": "Add a dismissible three-step coach mark for starting, watching growth and looking around. Label the sample world 'Sample garden', never persist/count sample sessions and replace sample data when the first real focus session starts. Persist tour dismissal, preserve keyboard focus and provide a replay-tour action.",
+      "owned_paths": [
+        "src/onboarding/**"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run typecheck",
+        "npm run test:unit -- src/onboarding"
+      ],
+      "proof": "Tests for step navigation, first-session sample replacement, dismissal persistence, sample exclusion and focus restoration.",
+      "deps": [
+        "wave0-scaffold"
+      ],
+      "max_lines": 140,
+      "e2e": []
+    },
+    {
+      "id": "progression-hud",
+      "goal": "Add level/XP display alongside reused plants/time/streak StatsBar and a single live-announced level-up toast naming the unlocked decoration. Toast only on newly completed earned sessions, including multiple-level jumps; never toast on initial load, replay or import.",
+      "owned_paths": [
+        "src/progression/Hud.tsx",
+        "src/progression/Hud.test.tsx"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run typecheck",
+        "npm run test:unit -- src/progression/Hud.test.tsx"
+      ],
+      "proof": "Tests for visible stats/level, unlock copy, announcement deduplication and hydration/import suppression.",
+      "deps": [
+        "progression-model"
+      ],
+      "max_lines": 120,
+      "e2e": []
+    },
+    {
+      "id": "world-session",
+      "goal": "Build a small orchestration hook around existing useFocus: connect task metadata, sample replacement, replay clock, selection, preferences, WorldModel and camera focus requests. Keep timerReducer authoritative, handle visibility return correctly and dispatch one-shot planting/bloom/level audio after permitted interaction. Refresh imported/reset data through the declared remount callback.",
+      "owned_paths": [
+        "src/world/useWorldSession.ts",
+        "src/world/useWorldSession.test.tsx"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run typecheck",
+        "npm run test:unit -- src/world/useWorldSession.test.tsx"
+      ],
+      "proof": "Tests for start/finish/abandon transitions, visibility clock catch-up, stable active tile, metadata capture and audio deduplication.",
+      "deps": [
+        "world-model",
+        "task-metadata",
+        "preferences",
+        "audio-engine",
+        "replay-controls",
+        "onboarding"
+      ],
+      "max_lines": 150,
+      "e2e": []
+    },
+    {
+      "id": "world-screen",
+      "goal": "Compose the product screen from viewport, focus tray, progression HUD, collapsible session log/week panel, settings, onboarding, home and replay controls. Use direction-B Lilita One/Rubik and existing tokens, dominant world, coin-yellow primary action, 8:4 desktop layout and touch-safe sticky tray at 375px. Expose a share action slot for later integration.",
+      "owned_paths": [
+        "src/world/WorldScreen.tsx",
+        "src/world/WorldScreen.test.tsx",
+        "src/world/screen.css"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run typecheck",
+        "npm run test:unit -- src/world/WorldScreen.test.tsx",
+        "npm run build"
+      ],
+      "proof": "Composition tests prove the actual controls receive live state; responsive layout evidence and exactly one primary action.",
+      "deps": [
+        "world-viewport",
+        "world-session",
+        "focus-hud",
+        "settings-panel",
+        "progression-hud",
+        "plant-selection",
+        "replay-controls",
+        "onboarding"
+      ],
+      "max_lines": 150,
+      "e2e": []
+    },
+    {
+      "id": "app-entry",
+      "goal": "Wire WorldScreen into the real '/' and '/garden' entry points with one shared focus owner so navigation cannot reset the timer. Preserve '/share', error/404 handling and query debug gating. Update only existing entry-point tests whose expected 2D/demo behavior is intentionally superseded; retain their original behavioral coverage.",
+      "owned_paths": [
+        "src/app/Root.tsx",
+        "src/app/Root.test.tsx",
+        "e2e/focus.spec.ts",
+        "e2e/scaffold.spec.ts"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run typecheck",
+        "npm run lint",
+        "npm run test:unit",
+        "npm run build",
+        "npm run test:e2e -- e2e/focus.spec.ts e2e/scaffold.spec.ts"
+      ],
+      "proof": "Real entry-point screenshots, complete command results and explicit mapping from old assertions to preserved coverage; no renderer mocks in browser tests.",
+      "deps": [
+        "world-screen"
+      ],
+      "max_lines": 150,
+      "e2e": []
+    },
+    {
+      "id": "world-png",
+      "goal": "Connect home-view world capture to existing composeGarden and PNG download/copy flows. Add an optional capture adapter to ShareScreen and a world share action component without rewriting the compositor. Preserve live camera/replay state, disable premature capture and show retryable errors; keep 2D export fallback.",
+      "owned_paths": [
+        "src/share/WorldShare.tsx",
+        "src/share/WorldShare.test.tsx",
+        "src/share/ShareScreen.tsx",
+        "src/share/ShareScreen.test.tsx"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run typecheck",
+        "npm run test:unit -- src/share/WorldShare.test.tsx src/share/ShareScreen.test.tsx src/share/composeGarden.test.ts"
+      ],
+      "proof": "Tests for canonical home capture, compositor metadata, fallback/error handling and unchanged live view.",
+      "deps": [
+        "world-canvas"
+      ],
+      "max_lines": 150,
+      "e2e": []
+    },
+    {
+      "id": "replay-recording",
+      "goal": "Implement bounded-duration WebM recording from the real renderer canvas using supported MediaRecorder MIME negotiation and replay frame rendering from home view. Restore replay/camera on stop, cancel or failure, stop tracks, revoke URLs and provide PNG fallback when captureStream/MediaRecorder is unsupported.",
+      "owned_paths": [
+        "src/share/recordReplay.ts",
+        "src/share/recordReplay.test.ts"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run typecheck",
+        "npm run test:unit -- src/share/recordReplay.test.ts"
+      ],
+      "proof": "Tests for MIME negotiation, nonempty recording, cancellation, track cleanup, state restoration and unsupported-browser fallback.",
+      "deps": [
+        "world-canvas",
+        "replay-controls"
+      ],
+      "max_lines": 150,
+      "e2e": []
+    },
+    {
+      "id": "share-controls",
+      "goal": "Complete WorldShare with record/download/cancel controls and wire it through WorldScreen's share slot into the real app. Reuse PNG capture for unsupported recording, announce recording/error state and prevent conflicting replay actions during export.",
+      "owned_paths": [
+        "src/share/WorldShare.tsx",
+        "src/share/WorldShare.test.tsx",
+        "src/world/WorldScreen.tsx",
+        "src/world/WorldScreen.test.tsx",
+        "e2e/world-share.spec.ts"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run typecheck",
+        "npm run test:unit -- src/share/WorldShare.test.tsx src/world/WorldScreen.test.tsx",
+        "npm run test:e2e -- e2e/world-share.spec.ts"
+      ],
+      "proof": "Browser PNG and supported WebM downloads have nonzero size and decoded content/duration; explicit fallback test and restored interactive view. Earlier owners are dependencies, so shared-file edits are serialized.",
+      "deps": [
+        "app-entry",
+        "world-png",
+        "replay-recording"
+      ],
+      "max_lines": 150,
+      "e2e": []
+    },
+    {
+      "id": "pwa-shell",
+      "goal": "Configure build-generated service worker precaching of the app, lazy 3D chunks and self-hosted fonts through installed PWA tooling. Add manifest, original 192/512 and maskable icons, registration and update handling. Keep development unregistered; ensure offline navigation works after the first completed load and updates do not interrupt active focus.",
+      "owned_paths": [
+        "vite.config.ts",
+        "index.html",
+        "src/main.tsx",
+        "src/pwa/**",
+        "public/manifest.webmanifest",
+        "public/icons/**",
+        "public/fonts/**",
+        "src/styles.css"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run typecheck",
+        "npm run test:unit -- src/pwa",
+        "npm run build"
+      ],
+      "proof": "Manifest/icon validation, generated precache includes dynamic chunks/fonts, registration/update tests and font/icon licenses; distinguish generated assets from authored lines.",
+      "deps": [
+        "wave0-scaffold"
+      ],
+      "max_lines": 150,
+      "e2e": []
+    },
+    {
+      "id": "pwa-verification",
+      "goal": "Add a production-preview Playwright configuration and PWA browser tests that verify registration, manifest/icons, offline reload and offline 3D focus completion after a first online load. Add a Lighthouse runner and installability report using supported audits plus Chromium installability checks; fail missing evidence rather than treating absent deprecated PWA scores as success.",
+      "owned_paths": [
+        "playwright.pwa.config.ts",
+        "e2e/pwa.spec.ts",
+        "scripts/check-pwa.mjs",
+        "docs/pwa.md"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run build",
+        "npx playwright test --config=playwright.pwa.config.ts",
+        "node scripts/check-pwa.mjs"
+      ],
+      "proof": "Nonzero production browser test counts, offline trace, manifest/installability result and Lighthouse HTML/JSON reports with browser/tool versions.",
+      "deps": [
+        "pwa-shell",
+        "app-entry"
+      ],
+      "max_lines": 150,
+      "e2e": []
+    },
+    {
+      "id": "primary-e2e",
+      "goal": "Prove the primary action through '/?debug=1' with real WebGL: choose seed, start, observe progressively larger live sprout, finish, see the persistent plant on its reserved tile and updated log/stats. Also cover abandon/wilt and hidden-tab clock recovery. Assert rendered evidence and visible UI, not only model counters or canvas existence.",
+      "owned_paths": [
+        "e2e/world-primary.spec.ts"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run build",
+        "npm run test:e2e -- e2e/world-primary.spec.ts"
+      ],
+      "proof": "Passing nonzero tests, trace and start/midpoint/completion screenshots showing actual plant growth; reload persistence, log/stat changes and wilt exclusion.",
+      "deps": [
+        "app-entry"
+      ],
+      "max_lines": 150,
+      "e2e": [
+        "primary"
+      ]
+    },
+    {
+      "id": "wow-e2e",
+      "goal": "Seed 60 real sessions across weeks and prove the wow flow in the browser: visible wooden district signs, replay from empty through intermediate growth to all plants, pointer pan, wheel zoom, home framing and tap on an actual rendered plant to open its anchored card and reveal the matching log row. Include mobile pan/pinch with real browser input.",
+      "owned_paths": [
+        "e2e/world-wow.spec.ts"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run build",
+        "npm run test:e2e -- e2e/world-wow.spec.ts"
+      ],
+      "proof": "Passing tests with actual WebGL, replay endpoint/intermediate screenshots, gesture trace and plant/card/log evidence; do not substitute clicking the list for the canvas tap.",
+      "deps": [
+        "app-entry"
+      ],
+      "max_lines": 150,
+      "e2e": [
+        "wow"
+      ]
+    },
+    {
+      "id": "plant-lod",
+      "goal": "Optimize the existing instanced plant renderer for 500 plants using spatial batches, recomputed conservative bounds, frustum culling and distance-based detail. Keep picking IDs stable, avoid stale bounds during grow/sway, remove unnecessary per-frame allocations and retain animated plants in culling bounds.",
+      "owned_paths": [
+        "src/garden3d/InstancedPlants.tsx",
+        "src/garden3d/lod.ts",
+        "src/garden3d/lod.test.ts"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run typecheck",
+        "npm run test:unit -- src/garden3d/lod.test.ts src/garden3d/instances.test.ts src/world/plants.test.tsx"
+      ],
+      "proof": "Tests for LOD transitions, picking identity, conservative animated bounds and culling at world edges; before/after instance and draw-call measurements.",
+      "deps": [
+        "growth-renderer"
+      ],
+      "max_lines": 150,
+      "e2e": []
+    },
+    {
+      "id": "performance-gate",
+      "goal": "Add a production-build Playwright performance suite with 500-session fixture, fast-4G cold navigation and real GPU rendering. Define first usable world as rendered scene plus enabled focus action and require under 2500ms. Measure sustained render frame cadence during pan/replay against a 60fps budget with an explicit tolerance and p95 frame-time limit. Verify capped DPR, lazy chunk loading and absence of 500 HTML pins. Document hardware and fail budgets without loosening them.",
+      "owned_paths": [
+        "playwright.perf.config.ts",
+        "e2e/world-perf.spec.ts",
+        "docs/performance.md"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run build",
+        "npx playwright test --config=playwright.perf.config.ts"
+      ],
+      "proof": "Raw frame samples, p50/p95, cadence, cold-load timing, network/CPU settings, GPU/browser/laptop specification and trace. Hardware-unavailable runs are reported as unverified, never passing.",
+      "deps": [
+        "app-entry",
+        "plant-lod",
+        "pwa-shell"
+      ],
+      "max_lines": 150,
+      "e2e": []
+    },
+    {
+      "id": "accessibility-gate",
+      "goal": "Exercise the integrated world by keyboard and axe on desktop/mobile, including focus start, camera keys, list mirror selection, anchored card, panels, settings and replay. Run a separate reduced-motion case retaining 3D, verifying frozen ambience and fade transitions; test no-WebGL fallback, focus visibility, 375px reflow and AA contrast.",
+      "owned_paths": [
+        "e2e/world-accessibility.spec.ts",
+        "e2e/accessibility.spec.ts"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run test:e2e -- e2e/world-accessibility.spec.ts e2e/accessibility.spec.ts"
+      ],
+      "proof": "Zero axe violations in tested states, keyboard trace, reduced-motion frame evidence, mobile screenshots and fallback assertions; no blanket axe exclusions.",
+      "deps": [
+        "share-controls",
+        "preferences"
+      ],
+      "max_lines": 150,
+      "e2e": []
+    },
+    {
+      "id": "architecture-docs",
+      "goal": "Update README, DESIGN.md and the architecture source model for the implemented world, camera, progression, audio and PWA flows. Explain reduced-motion 3D superseding direction-B's older fallback rule, placement adaptation, backup/privacy behavior, controls and verification commands. Regenerate architecture outputs using the existing renderer; keep kind=hack and document no backend/sign-in/payments/analytics.",
+      "owned_paths": [
+        "README.md",
+        "DESIGN.md",
+        "docs/architecture/architecture.yaml",
+        "docs/architecture/c4.md",
+        "docs/architecture/overview.svg",
+        "docs/architecture/overview.excalidraw",
+        "src/architecture/model.test.ts"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "node scripts/render-architecture.mjs --check",
+        "npm run test:unit -- src/architecture/model.test.ts"
+      ],
+      "proof": "Fresh generated diagrams, assertions for all five new architectural components, command results and authored-line count excluding generated outputs.",
+      "deps": [
+        "share-controls",
+        "pwa-verification",
+        "performance-gate",
+        "accessibility-gate",
+        "primary-e2e",
+        "wow-e2e"
+      ],
+      "max_lines": 150,
+      "e2e": []
+    },
+    {
+      "id": "demo-evidence",
+      "goal": "Capture real-app desktop/mobile demo screenshots and an animated GIF of the 60-session time-lapse. Add a reproducible Playwright capture script and evidence index linking screenshots, GIF, primary/wow traces, performance, accessibility and Lighthouse reports. Derive GIF frames from the actual browser canvas, not a mock or recreated scene.",
+      "owned_paths": [
+        "e2e/world-demo.spec.ts",
+        "scripts/make-demo-gif.mjs",
+        "docs/architecture/demo/**"
+      ],
+      "tier": "sonnet",
+      "acceptance": [
+        "npm run test:e2e -- e2e/world-demo.spec.ts",
+        "node scripts/make-demo-gif.mjs",
+        "npm run typecheck",
+        "npm run lint",
+        "npm run test:unit",
+        "npm run build",
+        "npm run test:e2e"
+      ],
+      "proof": "Embedded real-app screenshots and playable GIF, capture commands and results, nonzero frame count, artifact provenance and complete regression results. State any external GIF encoder prerequisite explicitly.",
+      "deps": [
+        "architecture-docs"
+      ],
+      "max_lines": 130,
+      "e2e": []
+    }
+  ],
+  "problems": [],
+  "rounds": 1,
+  "replies": [
+    "{\n  \"contracts\": [\n    {\n      \"id\": \"wave0-scaffold\",\n      \"goal\": \"Freeze additive wave-3 interfaces in src/world/contracts.ts without changing frozen Session or wave-2 contracts: WorldModel, district/tile bounds, growth, active focus, selection, preferences, progression, replay and imperative camera/capture APIs. Add a small WorldContext scaffold and deterministic 0/60/500-session fixtures spanning weeks. Document module exports, persistence keys, DOM selectors and ownership in docs/contracts.md. Reserve task names in a sidecar keyed by session ID. Add pinned PWA and Lighthouse tooling to package files. Keep kind=hack, existing test discovery and real tests; all later PRs run typecheck, lint, unit tests and build, keep modules under 300 lines, and count additions plus deletions toward their line budget.\",\n      \"owned_paths\": [\"src/world/contracts.ts\", \"src/world/context.tsx\", \"src/world/fixtures.ts\", \"src/world/contracts.test.ts\", \"docs/contracts.md\", \"package.json\", \"package-lock.json\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run typecheck\", \"npm run lint\", \"npm run test:unit\", \"npm run build\"],\n      \"proof\": \"Conventional Commit PR; commands, exit codes and nonzero test counts; interface/export map, fixture counts and authored diff line count. Explain how optional additions preserve existing consumers.\",\n      \"deps\": [],\n      \"max_lines\": 150,\n      \"e2e\": []\n    },\n    {\n      \"id\": \"district-layout\",\n      \"goal\": \"Implement a pure tiled-world layout with local-calendar week districts, deterministic collision-free slots, reserved active-focus tile, bounds and ring unlocks every 12 completed plants or new week. Keep existing positions stable across append/reload and derive newest-district home target without moving history. Reuse hashId and existing placement conventions; explain why the radius-capped spiral cannot serve tiled districts. Cover 500 plants, reordered inputs, week boundaries and attempts.\",\n      \"owned_paths\": [\"src/world/layout.ts\", \"src/world/layout.test.ts\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run typecheck\", \"npm run test:unit -- src/world/layout.test.ts\"],\n      \"proof\": \"Passing tests with nonzero counts; deterministic coordinate and collision assertions for 500 sessions; documented placement adaptation rationale.\",\n      \"deps\": [\"wave0-scaffold\"],\n      \"max_lines\": 150,\n      \"e2e\": []\n    },\n    {\n      \"id\": \"plant-growth\",\n      \"goal\": \"Implement pure age-and-duration growth stages and scales using plant3dSpec/hashId; distinguish seedling, young, mature and wilted attempts. Accept an explicit clock for replay and local-day progression, exclude future sessions, and derive live progress from timer phase duration rather than minutes so debug sessions work.\",\n      \"owned_paths\": [\"src/world/growth.ts\", \"src/world/growth.test.ts\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run typecheck\", \"npm run test:unit -- src/world/growth.test.ts\"],\n      \"proof\": \"Tests for deterministic stages, time boundaries, debug progress, future exclusion and abandoned stems; exact command results.\",\n      \"deps\": [\"wave0-scaffold\"],\n      \"max_lines\": 130,\n      \"e2e\": []\n    },\n    {\n      \"id\": \"camera-rig\",\n      \"goal\": \"Build an angled orthographic camera controller with damped bounded target, clamped wheel/pinch zoom, one-finger/drag pan, scoped WASD/arrows and imperative home/focus commands. Home fits all world bounds; initial target favors the newest district. Ignore keys in inputs, distinguish taps from drags, clean up listeners and use immediate movement under reduced motion.\",\n      \"owned_paths\": [\"src/world/camera/**\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run typecheck\", \"npm run test:unit -- src/world/camera\"],\n      \"proof\": \"Nonzero tests for bounds, home fit at mobile/desktop aspect ratios, gesture math, keyboard scoping and reduced motion; camera API example.\",\n      \"deps\": [\"wave0-scaffold\"],\n      \"max_lines\": 150,\n      \"e2e\": []\n    },\n    {\n      \"id\": \"progression-model\",\n      \"goal\": \"Define a documented minutes-to-XP/level table, explicit decoration unlocks, streak path/fence/lantern thresholds and a 600-minute pond landmark. Compute rewards from earned sessions only; imports and initial hydration must not masquerade as newly earned level-ups.\",\n      \"owned_paths\": [\"src/progression/model.ts\", \"src/progression/model.test.ts\", \"docs/progression.md\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run typecheck\", \"npm run test:unit -- src/progression/model.test.ts\"],\n      \"proof\": \"Threshold/boundary tests, sample and attempt exclusion, and the exact unlock table; command results.\",\n      \"deps\": [\"wave0-scaffold\"],\n      \"max_lines\": 130,\n      \"e2e\": []\n    },\n    {\n      \"id\": \"preferences\",\n      \"goal\": \"Add resilient persisted sound and reduced-motion overrides with system-default behavior. Update capability policy so reduced motion retains calm 3D; explicit 2D, unavailable WebGL and weak hardware still select fallback. Expose storage errors and live preference updates without changing frozen wave-2 types.\",\n      \"owned_paths\": [\"src/settings/preferences.ts\", \"src/settings/preferences.test.ts\", \"src/garden3d/policy.ts\", \"src/garden3d/policy.test.ts\", \"src/garden3d/useGardenMode.ts\", \"src/garden3d/useGardenMode.test.tsx\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run typecheck\", \"npm run test:unit -- src/settings/preferences.test.ts src/garden3d/policy.test.ts src/garden3d/useGardenMode.test.tsx\"],\n      \"proof\": \"Tests for system/override precedence, storage failures, weak-device fallback and reduced-motion 3D; explicit wave-2 policy-change rationale.\",\n      \"deps\": [\"wave0-scaffold\"],\n      \"max_lines\": 150,\n      \"e2e\": []\n    },\n    {\n      \"id\": \"backup-store\",\n      \"goal\": \"Implement versioned JSON export/import/reset over Bloom-owned sessions, attempts, task-name sidecar and preferences. Validate finite values, dates, unique IDs, schema version and size before writes; preserve unrelated localStorage keys. Restore prior values after partial failure and report rollback failures honestly. Keep UI confirmation separate.\",\n      \"owned_paths\": [\"src/settings/backup.ts\", \"src/settings/backup.test.ts\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run typecheck\", \"npm run test:unit -- src/settings/backup.test.ts\"],\n      \"proof\": \"Round-trip, invalid-input, partial-write, rollback and unrelated-key preservation tests; nonzero counts and results.\",\n      \"deps\": [\"wave0-scaffold\"],\n      \"max_lines\": 150,\n      \"e2e\": []\n    },\n    {\n      \"id\": \"task-metadata\",\n      \"goal\": \"Add bounded plain-text task-name sidecar persistence keyed by session/attempt ID, including fallback names for old history, storage errors and a hook for capturing the pending task on completion or abandonment. Preserve frozen Session and existing storage envelopes.\",\n      \"owned_paths\": [\"src/focus/taskMetadata.ts\", \"src/focus/taskMetadata.test.ts\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run typecheck\", \"npm run test:unit -- src/focus/taskMetadata.test.ts\"],\n      \"proof\": \"Tests for reload, old sessions, empty/oversized names, unsafe markup treated as text and failed storage; command results.\",\n      \"deps\": [\"wave0-scaffold\"],\n      \"max_lines\": 120,\n      \"e2e\": []\n    },\n    {\n      \"id\": \"audio-engine\",\n      \"goal\": \"Create generated WebAudio ambience and planting/bloom/level-up sounds with a small disposable engine. Stay silent by default; only create/resume audio after a user gesture and explicit sound opt-in. Suspend when hidden, honor toggling and release nodes on teardown. Credit original synthesis.\",\n      \"owned_paths\": [\"src/audio/engine.ts\", \"src/audio/engine.test.ts\", \"docs/audio.md\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run typecheck\", \"npm run test:unit -- src/audio/engine.test.ts\"],\n      \"proof\": \"AudioContext-spy tests prove no unsolicited playback, gesture gating, mute and cleanup; synthesis credit and command results.\",\n      \"deps\": [\"wave0-scaffold\"],\n      \"max_lines\": 150,\n      \"e2e\": []\n    },\n    {\n      \"id\": \"world-model\",\n      \"goal\": \"Compose layout, growth, attempts and progression into the shared WorldModel. Provide replay filtering, stable live-tile reservation and completion/abandonment handoff without duplicate plants or slot jumps. Keep sample data explicitly separate from earned totals and derive screen-reader summary from the same model.\",\n      \"owned_paths\": [\"src/world/model.ts\", \"src/world/model.test.ts\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run typecheck\", \"npm run test:unit -- src/world/model.test.ts\"],\n      \"proof\": \"Tests for live-to-earned identity, wilted persistence, sample exclusion, replay endpoints and 500-session composition.\",\n      \"deps\": [\"district-layout\", \"plant-growth\", \"progression-model\"],\n      \"max_lines\": 150,\n      \"e2e\": []\n    },\n    {\n      \"id\": \"tile-terrain\",\n      \"goal\": \"Render instanced pond-green tiles and wooden week signs from WorldModel, with a small starter island and newly unlocked rings rising from water. Preserve historical tiles, avoid replay remount flashes, use fades under reduced motion and keep geometry original and token-aligned.\",\n      \"owned_paths\": [\"src/world/terrain/**\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run typecheck\", \"npm run test:unit -- src/world/terrain\"],\n      \"proof\": \"Tests for tile/sign counts, unlock transitions, stable keys and reduced-motion behavior; component render evidence.\",\n      \"deps\": [\"district-layout\"],\n      \"max_lines\": 150,\n      \"e2e\": []\n    },\n    {\n      \"id\": \"growth-renderer\",\n      \"goal\": \"Add a world plant layer around existing InstancedPlants and motion helpers. Apply age scales, live timer growth, replay-entry bounce and persistent wilted stems without rebuilding procedural species. Reserve the active tile and preserve its position on completion; expose instance picking through additive callbacks.\",\n      \"owned_paths\": [\"src/world/plants.tsx\", \"src/world/plants.test.tsx\", \"src/garden3d/InstancedPlants.tsx\", \"src/garden3d/instances.test.ts\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run typecheck\", \"npm run test:unit -- src/world/plants.test.tsx src/garden3d/instances.test.ts\"],\n      \"proof\": \"Tests for per-instance ownership/picking, live growth, age scale, wilt and stable completion placement; demonstrate reuse of wave-2 rendering.\",\n      \"deps\": [\"plant-growth\", \"district-layout\"],\n      \"max_lines\": 150,\n      \"e2e\": []\n    },\n    {\n      \"id\": \"focus-effects\",\n      \"goal\": \"Render seed drop, completion squash/stretch and a short instanced particle burst driven by focus transitions. Trigger once per real transition, never on historical hydration; selection taps bounce the selected plant. Reduced motion substitutes fades and performs no ongoing animation.\",\n      \"owned_paths\": [\"src/world/effects/**\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run typecheck\", \"npm run test:unit -- src/world/effects\"],\n      \"proof\": \"Tests for transition deduplication, hydration silence, particle lifetime and reduced-motion freeze.\",\n      \"deps\": [\"plant-growth\"],\n      \"max_lines\": 150,\n      \"e2e\": []\n    },\n    {\n      \"id\": \"world-decorations\",\n      \"goal\": \"Render original low-poly paths, fences and lanterns between district plants at documented streak thresholds and a pond landmark at 10 hours. Place decorations in reserved space, exclude samples/attempts from unlocks and make lantern lighting respond to day/night.\",\n      \"owned_paths\": [\"src/world/decorations/**\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run typecheck\", \"npm run test:unit -- src/world/decorations\"],\n      \"proof\": \"Tests for unlock thresholds, deterministic placement and no plant-tile collisions; original-art provenance.\",\n      \"deps\": [\"progression-model\", \"district-layout\"],\n      \"max_lines\": 150,\n      \"e2e\": []\n    },\n    {\n      \"id\": \"world-atmosphere\",\n      \"goal\": \"Add gently animated surrounding water, drifting clouds and instanced swaying grass with bounded resource counts. Reuse lightFor/sunPosition with a clock that updates across local day/night and tab return; configure soft shadows. Freeze all ambient motion when reduced motion is enabled.\",\n      \"owned_paths\": [\"src/world/atmosphere/**\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run typecheck\", \"npm run test:unit -- src/world/atmosphere\"],\n      \"proof\": \"Tests for clock refresh, deterministic geometry, resource bounds and static reduced-motion frames.\",\n      \"deps\": [\"preferences\", \"district-layout\"],\n      \"max_lines\": 150,\n      \"e2e\": []\n    },\n    {\n      \"id\": \"ambient-creatures\",\n      \"goal\": \"Create original chunky bees near flowers, butterflies and one bird using shared simple geometry and deterministic animation paths. Bound creature counts independently of session count, avoid per-frame React updates and freeze motion under reduced motion.\",\n      \"owned_paths\": [\"src/world/creatures/**\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run typecheck\", \"npm run test:unit -- src/world/creatures\"],\n      \"proof\": \"Tests for flower-relative bee placement, deterministic paths, capped counts and reduced-motion freeze.\",\n      \"deps\": [\"plant-growth\"],\n      \"max_lines\": 140,\n      \"e2e\": []\n    },\n    {\n      \"id\": \"plant-selection\",\n      \"goal\": \"Build a 3D-anchored accessible plant card showing task, date, duration and growth stage. Extend SessionLog to mirror plant selection, reveal and scroll to the selected row, support keyboard selection and close with Escape. Render only the selected card rather than hundreds of HTML overlays.\",\n      \"owned_paths\": [\"src/world/selection/**\", \"src/hud/SessionLog.tsx\", \"src/hud/log.test.tsx\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run typecheck\", \"npm run test:unit -- src/world/selection src/hud/log.test.tsx\"],\n      \"proof\": \"Tests for card content, keyboard selection, collapsed-log expansion, scroll synchronization and focus restoration.\",\n      \"deps\": [\"task-metadata\", \"plant-growth\"],\n      \"max_lines\": 150,\n      \"e2e\": []\n    },\n    {\n      \"id\": \"replay-controls\",\n      \"goal\": \"Implement an accessible HUD time-lapse range control with play/pause, empty-to-today endpoints, deterministic chronological reveals and replay clock. Preserve selection/camera state on exit, disable conflicting actions during recording and avoid altering stored sessions or running timer progress.\",\n      \"owned_paths\": [\"src/world/replay/**\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run typecheck\", \"npm run test:unit -- src/world/replay\"],\n      \"proof\": \"Tests for ordering, endpoints, pause/resume, keyboard scrubbing, cleanup and unchanged persistence/timer state.\",\n      \"deps\": [\"plant-growth\"],\n      \"max_lines\": 150,\n      \"e2e\": []\n    },\n    {\n      \"id\": \"world-canvas\",\n      \"goal\": \"Compose camera, tiled terrain, instanced plants, selection, effects, atmosphere, creatures and decorations into a lazy-loadable WorldCanvas. Reuse IslandScene/makeCapture through additive override slots, preserve legacy defaults and remove duplicate orbit/terrain only for world mode. Expose home-view capture and canvas recording handles; cap DPR at 2 and publish ready only after a rendered frame.\",\n      \"owned_paths\": [\"src/world/WorldCanvas.tsx\", \"src/world/WorldCanvas.test.tsx\", \"src/garden3d/IslandScene.tsx\", \"src/garden3d/scene.test.tsx\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run typecheck\", \"npm run test:unit -- src/world/WorldCanvas.test.tsx src/garden3d/scene.test.tsx\", \"npm run build\"],\n      \"proof\": \"Composition and lifecycle tests, lazy chunk evidence, legacy scene compatibility and capture readiness; explain additive scene changes.\",\n      \"deps\": [\"camera-rig\", \"tile-terrain\", \"growth-renderer\", \"focus-effects\", \"world-decorations\", \"world-atmosphere\", \"ambient-creatures\", \"plant-selection\"],\n      \"max_lines\": 150,\n      \"e2e\": []\n    },\n    {\n      \"id\": \"world-viewport\",\n      \"goal\": \"Extend GardenViewport with optional world-model/control props and a separate lazy WorldCanvas loader. Pass real reduced-motion settings, preserve 2D fallback and context-loss recovery, add branded loading/error states and a world summary. Retain existing Garden3D consumers and avoid importing Three into the eager bundle.\",\n      \"owned_paths\": [\"src/garden/GardenViewport.tsx\", \"src/garden/GardenViewport.test.tsx\", \"src/garden/viewport.css\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run typecheck\", \"npm run test:unit -- src/garden/GardenViewport.test.tsx\", \"npm run build\"],\n      \"proof\": \"Tests for lazy loading, branded loading state, preference propagation, WebGL failure and summary; bundle chunk evidence.\",\n      \"deps\": [\"world-canvas\", \"world-model\", \"preferences\"],\n      \"max_lines\": 150,\n      \"e2e\": []\n    },\n    {\n      \"id\": \"focus-hud\",\n      \"goal\": \"Adapt the existing seed tray for embedded world use: task-name input, 15/25/50 choices, debug-only one-minute option, real phase-duration countdown and give-up confirmation. Hide the old standalone pot in embedded mode and remove nested main landmarks; preserve legacy callers through optional props.\",\n      \"owned_paths\": [\"src/focus/FocusScreen.tsx\", \"src/focus/FocusScreen.test.tsx\", \"src/focus/tray.css\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run typecheck\", \"npm run test:unit -- src/focus/FocusScreen.test.tsx\"],\n      \"proof\": \"Tests for debug countdown/progress, task input, one primary action, embedded landmarks and cancellation confirmation.\",\n      \"deps\": [\"task-metadata\"],\n      \"max_lines\": 150,\n      \"e2e\": []\n    },\n    {\n      \"id\": \"settings-panel\",\n      \"goal\": \"Create an accessible settings panel for sound, system/reduced/full motion, remembered 2D view, JSON download/import and confirmed garden reset. Use preferences and backup APIs, show actionable validation/storage errors, handle file input safely and emit refresh only after successful mutation.\",\n      \"owned_paths\": [\"src/settings/SettingsPanel.tsx\", \"src/settings/SettingsPanel.test.tsx\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run typecheck\", \"npm run test:unit -- src/settings/SettingsPanel.test.tsx\"],\n      \"proof\": \"Tests for keyboard dialog handling, reset cancel/confirm, invalid import, successful refresh and failed persistence.\",\n      \"deps\": [\"preferences\", \"backup-store\"],\n      \"max_lines\": 150,\n      \"e2e\": []\n    },\n    {\n      \"id\": \"onboarding\",\n      \"goal\": \"Add a dismissible three-step coach mark for starting, watching growth and looking around. Label the sample world 'Sample garden', never persist/count sample sessions and replace sample data when the first real focus session starts. Persist tour dismissal, preserve keyboard focus and provide a replay-tour action.\",\n      \"owned_paths\": [\"src/onboarding/**\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run typecheck\", \"npm run test:unit -- src/onboarding\"],\n      \"proof\": \"Tests for step navigation, first-session sample replacement, dismissal persistence, sample exclusion and focus restoration.\",\n      \"deps\": [\"wave0-scaffold\"],\n      \"max_lines\": 140,\n      \"e2e\": []\n    },\n    {\n      \"id\": \"progression-hud\",\n      \"goal\": \"Add level/XP display alongside reused plants/time/streak StatsBar and a single live-announced level-up toast naming the unlocked decoration. Toast only on newly completed earned sessions, including multiple-level jumps; never toast on initial load, replay or import.\",\n      \"owned_paths\": [\"src/progression/Hud.tsx\", \"src/progression/Hud.test.tsx\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run typecheck\", \"npm run test:unit -- src/progression/Hud.test.tsx\"],\n      \"proof\": \"Tests for visible stats/level, unlock copy, announcement deduplication and hydration/import suppression.\",\n      \"deps\": [\"progression-model\"],\n      \"max_lines\": 120,\n      \"e2e\": []\n    },\n    {\n      \"id\": \"world-session\",\n      \"goal\": \"Build a small orchestration hook around existing useFocus: connect task metadata, sample replacement, replay clock, selection, preferences, WorldModel and camera focus requests. Keep timerReducer authoritative, handle visibility return correctly and dispatch one-shot planting/bloom/level audio after permitted interaction. Refresh imported/reset data through the declared remount callback.\",\n      \"owned_paths\": [\"src/world/useWorldSession.ts\", \"src/world/useWorldSession.test.tsx\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run typecheck\", \"npm run test:unit -- src/world/useWorldSession.test.tsx\"],\n      \"proof\": \"Tests for start/finish/abandon transitions, visibility clock catch-up, stable active tile, metadata capture and audio deduplication.\",\n      \"deps\": [\"world-model\", \"task-metadata\", \"preferences\", \"audio-engine\", \"replay-controls\", \"onboarding\"],\n      \"max_lines\": 150,\n      \"e2e\": []\n    },\n    {\n      \"id\": \"world-screen\",\n      \"goal\": \"Compose the product screen from viewport, focus tray, progression HUD, collapsible session log/week panel, settings, onboarding, home and replay controls. Use direction-B Lilita One/Rubik and existing tokens, dominant world, coin-yellow primary action, 8:4 desktop layout and touch-safe sticky tray at 375px. Expose a share action slot for later integration.\",\n      \"owned_paths\": [\"src/world/WorldScreen.tsx\", \"src/world/WorldScreen.test.tsx\", \"src/world/screen.css\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run typecheck\", \"npm run test:unit -- src/world/WorldScreen.test.tsx\", \"npm run build\"],\n      \"proof\": \"Composition tests prove the actual controls receive live state; responsive layout evidence and exactly one primary action.\",\n      \"deps\": [\"world-viewport\", \"world-session\", \"focus-hud\", \"settings-panel\", \"progression-hud\", \"plant-selection\", \"replay-controls\", \"onboarding\"],\n      \"max_lines\": 150,\n      \"e2e\": []\n    },\n    {\n      \"id\": \"app-entry\",\n      \"goal\": \"Wire WorldScreen into the real '/' and '/garden' entry points with one shared focus owner so navigation cannot reset the timer. Preserve '/share', error/404 handling and query debug gating. Update only existing entry-point tests whose expected 2D/demo behavior is intentionally superseded; retain their original behavioral coverage.\",\n      \"owned_paths\": [\"src/app/Root.tsx\", \"src/app/Root.test.tsx\", \"e2e/focus.spec.ts\", \"e2e/scaffold.spec.ts\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run typecheck\", \"npm run lint\", \"npm run test:unit\", \"npm run build\", \"npm run test:e2e -- e2e/focus.spec.ts e2e/scaffold.spec.ts\"],\n      \"proof\": \"Real entry-point screenshots, complete command results and explicit mapping from old assertions to preserved coverage; no renderer mocks in browser tests.\",\n      \"deps\": [\"world-screen\"],\n      \"max_lines\": 150,\n      \"e2e\": []\n    },\n    {\n      \"id\": \"world-png\",\n      \"goal\": \"Connect home-view world capture to existing composeGarden and PNG download/copy flows. Add an optional capture adapter to ShareScreen and a world share action component without rewriting the compositor. Preserve live camera/replay state, disable premature capture and show retryable errors; keep 2D export fallback.\",\n      \"owned_paths\": [\"src/share/WorldShare.tsx\", \"src/share/WorldShare.test.tsx\", \"src/share/ShareScreen.tsx\", \"src/share/ShareScreen.test.tsx\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run typecheck\", \"npm run test:unit -- src/share/WorldShare.test.tsx src/share/ShareScreen.test.tsx src/share/composeGarden.test.ts\"],\n      \"proof\": \"Tests for canonical home capture, compositor metadata, fallback/error handling and unchanged live view.\",\n      \"deps\": [\"world-canvas\"],\n      \"max_lines\": 150,\n      \"e2e\": []\n    },\n    {\n      \"id\": \"replay-recording\",\n      \"goal\": \"Implement bounded-duration WebM recording from the real renderer canvas using supported MediaRecorder MIME negotiation and replay frame rendering from home view. Restore replay/camera on stop, cancel or failure, stop tracks, revoke URLs and provide PNG fallback when captureStream/MediaRecorder is unsupported.\",\n      \"owned_paths\": [\"src/share/recordReplay.ts\", \"src/share/recordReplay.test.ts\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run typecheck\", \"npm run test:unit -- src/share/recordReplay.test.ts\"],\n      \"proof\": \"Tests for MIME negotiation, nonempty recording, cancellation, track cleanup, state restoration and unsupported-browser fallback.\",\n      \"deps\": [\"world-canvas\", \"replay-controls\"],\n      \"max_lines\": 150,\n      \"e2e\": []\n    },\n    {\n      \"id\": \"share-controls\",\n      \"goal\": \"Complete WorldShare with record/download/cancel controls and wire it through WorldScreen's share slot into the real app. Reuse PNG capture for unsupported recording, announce recording/error state and prevent conflicting replay actions during export.\",\n      \"owned_paths\": [\"src/share/WorldShare.tsx\", \"src/share/WorldShare.test.tsx\", \"src/world/WorldScreen.tsx\", \"src/world/WorldScreen.test.tsx\", \"e2e/world-share.spec.ts\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run typecheck\", \"npm run test:unit -- src/share/WorldShare.test.tsx src/world/WorldScreen.test.tsx\", \"npm run test:e2e -- e2e/world-share.spec.ts\"],\n      \"proof\": \"Browser PNG and supported WebM downloads have nonzero size and decoded content/duration; explicit fallback test and restored interactive view. Earlier owners are dependencies, so shared-file edits are serialized.\",\n      \"deps\": [\"app-entry\", \"world-png\", \"replay-recording\"],\n      \"max_lines\": 150,\n      \"e2e\": []\n    },\n    {\n      \"id\": \"pwa-shell\",\n      \"goal\": \"Configure build-generated service worker precaching of the app, lazy 3D chunks and self-hosted fonts through installed PWA tooling. Add manifest, original 192/512 and maskable icons, registration and update handling. Keep development unregistered; ensure offline navigation works after the first completed load and updates do not interrupt active focus.\",\n      \"owned_paths\": [\"vite.config.ts\", \"index.html\", \"src/main.tsx\", \"src/pwa/**\", \"public/manifest.webmanifest\", \"public/icons/**\", \"public/fonts/**\", \"src/styles.css\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run typecheck\", \"npm run test:unit -- src/pwa\", \"npm run build\"],\n      \"proof\": \"Manifest/icon validation, generated precache includes dynamic chunks/fonts, registration/update tests and font/icon licenses; distinguish generated assets from authored lines.\",\n      \"deps\": [\"wave0-scaffold\"],\n      \"max_lines\": 150,\n      \"e2e\": []\n    },\n    {\n      \"id\": \"pwa-verification\",\n      \"goal\": \"Add a production-preview Playwright configuration and PWA browser tests that verify registration, manifest/icons, offline reload and offline 3D focus completion after a first online load. Add a Lighthouse runner and installability report using supported audits plus Chromium installability checks; fail missing evidence rather than treating absent deprecated PWA scores as success.\",\n      \"owned_paths\": [\"playwright.pwa.config.ts\", \"e2e/pwa.spec.ts\", \"scripts/check-pwa.mjs\", \"docs/pwa.md\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run build\", \"npx playwright test --config=playwright.pwa.config.ts\", \"node scripts/check-pwa.mjs\"],\n      \"proof\": \"Nonzero production browser test counts, offline trace, manifest/installability result and Lighthouse HTML/JSON reports with browser/tool versions.\",\n      \"deps\": [\"pwa-shell\", \"app-entry\"],\n      \"max_lines\": 150,\n      \"e2e\": []\n    },\n    {\n      \"id\": \"primary-e2e\",\n      \"goal\": \"Prove the primary action through '/?debug=1' with real WebGL: choose seed, start, observe progressively larger live sprout, finish, see the persistent plant on its reserved tile and updated log/stats. Also cover abandon/wilt and hidden-tab clock recovery. Assert rendered evidence and visible UI, not only model counters or canvas existence.\",\n      \"owned_paths\": [\"e2e/world-primary.spec.ts\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run build\", \"npm run test:e2e -- e2e/world-primary.spec.ts\"],\n      \"proof\": \"Passing nonzero tests, trace and start/midpoint/completion screenshots showing actual plant growth; reload persistence, log/stat changes and wilt exclusion.\",\n      \"deps\": [\"app-entry\"],\n      \"max_lines\": 150,\n      \"e2e\": [\"primary\"]\n    },\n    {\n      \"id\": \"wow-e2e\",\n      \"goal\": \"Seed 60 real sessions across weeks and prove the wow flow in the browser: visible wooden district signs, replay from empty through intermediate growth to all plants, pointer pan, wheel zoom, home framing and tap on an actual rendered plant to open its anchored card and reveal the matching log row. Include mobile pan/pinch with real browser input.\",\n      \"owned_paths\": [\"e2e/world-wow.spec.ts\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run build\", \"npm run test:e2e -- e2e/world-wow.spec.ts\"],\n      \"proof\": \"Passing tests with actual WebGL, replay endpoint/intermediate screenshots, gesture trace and plant/card/log evidence; do not substitute clicking the list for the canvas tap.\",\n      \"deps\": [\"app-entry\"],\n      \"max_lines\": 150,\n      \"e2e\": [\"wow\"]\n    },\n    {\n      \"id\": \"plant-lod\",\n      \"goal\": \"Optimize the existing instanced plant renderer for 500 plants using spatial batches, recomputed conservative bounds, frustum culling and distance-based detail. Keep picking IDs stable, avoid stale bounds during grow/sway, remove unnecessary per-frame allocations and retain animated plants in culling bounds.\",\n      \"owned_paths\": [\"src/garden3d/InstancedPlants.tsx\", \"src/garden3d/lod.ts\", \"src/garden3d/lod.test.ts\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run typecheck\", \"npm run test:unit -- src/garden3d/lod.test.ts src/garden3d/instances.test.ts src/world/plants.test.tsx\"],\n      \"proof\": \"Tests for LOD transitions, picking identity, conservative animated bounds and culling at world edges; before/after instance and draw-call measurements.\",\n      \"deps\": [\"growth-renderer\"],\n      \"max_lines\": 150,\n      \"e2e\": []\n    },\n    {\n      \"id\": \"performance-gate\",\n      \"goal\": \"Add a production-build Playwright performance suite with 500-session fixture, fast-4G cold navigation and real GPU rendering. Define first usable world as rendered scene plus enabled focus action and require under 2500ms. Measure sustained render frame cadence during pan/replay against a 60fps budget with an explicit tolerance and p95 frame-time limit. Verify capped DPR, lazy chunk loading and absence of 500 HTML pins. Document hardware and fail budgets without loosening them.\",\n      \"owned_paths\": [\"playwright.perf.config.ts\", \"e2e/world-perf.spec.ts\", \"docs/performance.md\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run build\", \"npx playwright test --config=playwright.perf.config.ts\"],\n      \"proof\": \"Raw frame samples, p50/p95, cadence, cold-load timing, network/CPU settings, GPU/browser/laptop specification and trace. Hardware-unavailable runs are reported as unverified, never passing.\",\n      \"deps\": [\"app-entry\", \"plant-lod\", \"pwa-shell\"],\n      \"max_lines\": 150,\n      \"e2e\": []\n    },\n    {\n      \"id\": \"accessibility-gate\",\n      \"goal\": \"Exercise the integrated world by keyboard and axe on desktop/mobile, including focus start, camera keys, list mirror selection, anchored card, panels, settings and replay. Run a separate reduced-motion case retaining 3D, verifying frozen ambience and fade transitions; test no-WebGL fallback, focus visibility, 375px reflow and AA contrast.\",\n      \"owned_paths\": [\"e2e/world-accessibility.spec.ts\", \"e2e/accessibility.spec.ts\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run test:e2e -- e2e/world-accessibility.spec.ts e2e/accessibility.spec.ts\"],\n      \"proof\": \"Zero axe violations in tested states, keyboard trace, reduced-motion frame evidence, mobile screenshots and fallback assertions; no blanket axe exclusions.\",\n      \"deps\": [\"share-controls\", \"preferences\"],\n      \"max_lines\": 150,\n      \"e2e\": []\n    },\n    {\n      \"id\": \"architecture-docs\",\n      \"goal\": \"Update README, DESIGN.md and the architecture source model for the implemented world, camera, progression, audio and PWA flows. Explain reduced-motion 3D superseding direction-B's older fallback rule, placement adaptation, backup/privacy behavior, controls and verification commands. Regenerate architecture outputs using the existing renderer; keep kind=hack and document no backend/sign-in/payments/analytics.\",\n      \"owned_paths\": [\"README.md\", \"DESIGN.md\", \"docs/architecture/architecture.yaml\", \"docs/architecture/c4.md\", \"docs/architecture/overview.svg\", \"docs/architecture/overview.excalidraw\", \"src/architecture/model.test.ts\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"node scripts/render-architecture.mjs --check\", \"npm run test:unit -- src/architecture/model.test.ts\"],\n      \"proof\": \"Fresh generated diagrams, assertions for all five new architectural components, command results and authored-line count excluding generated outputs.\",\n      \"deps\": [\"share-controls\", \"pwa-verification\", \"performance-gate\", \"accessibility-gate\", \"primary-e2e\", \"wow-e2e\"],\n      \"max_lines\": 150,\n      \"e2e\": []\n    },\n    {\n      \"id\": \"demo-evidence\",\n      \"goal\": \"Capture real-app desktop/mobile demo screenshots and an animated GIF of the 60-session time-lapse. Add a reproducible Playwright capture script and evidence index linking screenshots, GIF, primary/wow traces, performance, accessibility and Lighthouse reports. Derive GIF frames from the actual browser canvas, not a mock or recreated scene.\",\n      \"owned_paths\": [\"e2e/world-demo.spec.ts\", \"scripts/make-demo-gif.mjs\", \"docs/architecture/demo/**\"],\n      \"tier\": \"sonnet\",\n      \"acceptance\": [\"npm run test:e2e -- e2e/world-demo.spec.ts\", \"node scripts/make-demo-gif.mjs\", \"npm run typecheck\", \"npm run lint\", \"npm run test:unit\", \"npm run build\", \"npm run test:e2e\"],\n      \"proof\": \"Embedded real-app screenshots and playable GIF, capture commands and results, nonzero frame count, artifact provenance and complete regression results. State any external GIF encoder prerequisite explicitly.\",\n      \"deps\": [\"architecture-docs\"],\n      \"max_lines\": 130,\n      \"e2e\": []\n    }\n  ]\n}"
+  ]
+}

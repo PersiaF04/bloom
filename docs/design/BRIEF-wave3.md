@@ -1,0 +1,76 @@
+# Bloom wave 3: a 3D garden world you build by focusing (product-grade)
+
+Repo: PersiaF04/bloom (public, React 19 + Vite + R3F/drei, Tailwind v4 tokens, Vitest, Playwright). Live:
+https://bloom-focus.vercel.app. Read DESIGN.md (direction B: cosy garden-game HUD, Lilita One + Rubik, pond-green
+ground, coin-yellow), docs/design/direction-b/, docs/contracts.md and docs/architecture/ first. Wave 2 already ships:
+plant3dSpec + stable placement (src/garden3d/spec.ts, placement.ts), instanced chunky plants, grow/sway motion, coin
+pins, IslandScene + Garden3D, 2D/3D policy, GardenViewport, StatsBar, SessionLog, WeekGrid, abandoned-attempt store,
+PNG compositor, seed tray. Build on those; don't rewrite them without a reason stated in the PR.
+
+Persia (2026-11-30): "a top down ... base-builder like view, with previous growth of previous sessions, it should be
+3d through and through ... every app should be product worthy." Ambition is the requirement: no minimal demo.
+
+## The product
+Bloom is a focus app where your focus builds a living 3D garden world. Every finished session plants something; the
+world grows and changes over weeks. You open it to start a session and to look at what you've built.
+
+## 1. The world (the main screen, 3D through and through)
+- **Top-down isometric world camera**, base-builder style (original art, our own look; no assets, names or UI copied
+  from any existing game): an angled orthographic/perspective camera looking down on a tiled garden plot that you
+  pan (drag / WASD / arrows), zoom (wheel / pinch, clamped) and tap. Smooth damped camera, edge limits, a "home"
+  button that frames everything.
+- **The plot grows with you**: it starts as a small island of tiles; every N plants (or each new week) unlocks a
+  new ring of tiles that rises out of the water with a little animation. The world is the history: sessions are laid
+  out in districts by week (newest district nearest the start view), each with a wooden sign showing the week.
+- **Every past session is a plant that kept growing**: a plant's size/stage comes from its session length and its
+  age (seedling → young → mature over days), deterministic from the session (reuse plant3dSpec + hashId). Abandoned
+  sessions are wilted stems. Long streaks add paths, fences and lanterns between plants; a milestone (e.g. 10 hours)
+  adds a landmark (a pond, a greenhouse, a windmill) to the plot.
+- **Life**: day-night lighting following the real local time, soft shadows, water with gentle waves around the
+  plot, drifting clouds, a few ambient creatures (bees near flowers, butterflies, a bird) with simple low-poly
+  animation, swaying grass. Cute and chunky, warm palette tuned to the tokens.
+- **Tap a plant**: it bounces, a 3D-anchored card shows the task name, date, length and growth stage; the session
+  log scrolls to it.
+- **Time-lapse**: a scrubber on the HUD replays the world's growth from the first session to today (plants pop in
+  with the grow bounce in order). Great for sharing.
+
+## 2. Focusing happens in the world
+- Start focusing from the seed tray (15 flower / 25 bush / 50 tree; keep the debug 1-min length behind ?debug):
+  the camera glides to an empty tile, a seed drops in, and the sprout grows live with the timer (progress drives
+  the plant's growth stage); the HUD shows the countdown and a give-up button. Finishing plays the full bloom with
+  the squash-and-stretch bounce and a small particle burst; giving up wilts it in place.
+- Leaving the tab keeps time correctly (the existing timer reducer); returning shows the right growth.
+
+## 3. HUD and product polish (direction B)
+- Top bar: stat chips (plants, time focused, day streak, level). A simple **level/XP** from focus minutes with a
+  level-up toast that unlocks a new species or decoration (a clear, documented table; no currency, no payments).
+- Session log as a collapsible side panel; week grid as a panel; settings panel (sound on/off, reduced motion
+  override, 2D view, reset garden with confirm, export/import JSON backup).
+- **Onboarding**: first visit shows a sample world labelled "Sample garden" and a 3-step coach mark (start a
+  session, watch it grow, look around); the first real session replaces the sample.
+- **Sound**: soft ambient loop and small UI sounds (planting, bloom, level up), off by default until the first
+  interaction, toggle in settings; royalty-free or generated (WebAudio), credited.
+- **PWA**: installable (manifest, icons), offline after first load (service worker), works on mobile; touch
+  controls (one-finger pan, pinch zoom).
+- **Share**: PNG of the world from the home view (reuse the compositor), and the time-lapse as a short WebM if the
+  browser supports MediaRecorder on the canvas (fallback: PNG).
+- **Performance budget**: 60 fps on a mid laptop with 500 plants (instancing, LOD for distant plants, frustum
+  culling, DPR capped at 2), first load under 2.5 s on fast 4G with the 3D chunk lazy-loaded behind a branded
+  loading screen; measured in a Playwright perf test and documented.
+- **Accessibility**: everything reachable by keyboard (focusable plants via a list mirror, camera keys), screen
+  reader text for the world (a summary and the session list), contrast AA, reduced motion freezes ambient motion
+  and uses fades; the 2D garden stays as the fallback for no-WebGL and weak devices only.
+
+## Acceptance (the plan must include contracts that prove these)
+- e2e "primary": start a debug session from the seed tray, see the sprout grow on the world, finish, a new plant
+  stands on a tile, the log and stats update.
+- e2e "wow": with a seeded 60-session history, the world shows districts by week, the time-lapse plays from empty
+  to full, and the camera pans/zooms/taps a plant to show its card.
+- Perf test with 500 plants meets the budget; Lighthouse PWA installable; axe clean; reduced-motion run.
+- README and architecture model updated (new boxes: world, camera, progression, audio, PWA), demo screenshots and a
+  GIF of the time-lapse from the real app.
+
+## Constraints
+Kind stays **hack** in .harness/project.json: no sign-in, no backend, no payments, no analytics. Small PRs
+(50-150 authored lines, never over 200; lockfiles and generated assets don't count), each green alone; modules
+under 300 lines. Original art only.
