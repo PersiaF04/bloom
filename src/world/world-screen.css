@@ -19,7 +19,7 @@
 .ws-chips li { display: flex; align-items: baseline; gap: .375rem; padding: .375rem 1rem; border-radius: 999px; background: var(--color-ground-2); border: 2px solid oklch(0.5 0.07 170); font-size: .8125rem; }
 .ws-chips strong { font: 400 1.25rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
 .ws-chips .ws-sample { background: var(--color-coin); color: var(--color-on-coin); border-color: var(--color-on-coin); font-weight: 600; }
-.ws-title { left: 1.5rem; top: 5.5rem; max-width: 20rem; margin: 0; font: 400 clamp(1.75rem, 1.2rem + 1.8vw, 2.75rem)/1.02 var(--font-display); color: var(--color-white); text-shadow: 0 2px 0 oklch(0.35 0.07 205); }
+.ws-title { left: 1.5rem; top: 5.5rem; max-width: 28rem; margin: 0; font: 400 clamp(1.75rem, 1.2rem + 1.8vw, 2.75rem)/1.02 var(--font-display); color: var(--color-white); text-shadow: 0 2px 0 oklch(0.35 0.07 205); }
 .ws-toast { top: 5rem; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: .75rem; padding: .75rem 1rem; border-radius: var(--radius-l); background: var(--color-panel); color: var(--color-ink); box-shadow: 0 5px 0 var(--color-coin-press); font: 400 1.125rem var(--font-display); }
 .ws-toast p { margin: 0; }
 .ws-toast button { border: 0; border-radius: var(--radius-s); padding: .25rem .75rem; background: var(--color-coin); color: var(--color-on-coin); font: inherit; cursor: pointer; }
