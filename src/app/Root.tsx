@@ -8,7 +8,10 @@ import { ShareScreen } from '../share/ShareScreen'
 import { ErrorScreen } from './ErrorScreen'
 
 const PATHS = ['/', '/garden', '/share']
-const here = () => ({ path: window.location.pathname, search: window.location.search })
+// Vite's base (e.g. /bloom/ on the harmony preview): routes are matched without it and links keep it.
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, '')
+const stripBase = (p: string) => (BASE && p.startsWith(BASE) ? p.slice(BASE.length) || '/' : p)
+const here = () => ({ path: stripBase(window.location.pathname), search: window.location.search })
 
 function App({ onRetry }: { onRetry: () => void }) {
   const [loc, setLoc] = useState(here)
@@ -18,7 +21,7 @@ function App({ onRetry }: { onRetry: () => void }) {
     return () => window.removeEventListener('popstate', sync)
   }, [])
   const go = useCallback((path: string) => {
-    window.history.pushState(null, '', path + window.location.search)
+    window.history.pushState(null, '', BASE + path + window.location.search)
     setLoc(here())
   }, [])
   const debug = new URLSearchParams(loc.search).get('debug') === '1'

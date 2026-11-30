@@ -1,0 +1,24 @@
+# Batched production deploys: once VERCEL_DEPLOY_HOOK is set (a Vercel deploy hook for main) and main's
+# automatic deploys are turned off in vercel.json, this deploys main at most once per merge burst: each
+# push to main restarts a quiet period (repo variable DEPLOY_QUIET_MIN, default 20; set 2 for a hack's final hour), and a 3-hourly run catches anything left over.
+name: deploy-batched
+on:
+  push:
+    branches: [main]
+    paths: [src/**, public/**, api/**, index.html, package.json, package-lock.json, vite.config.ts, tsconfig.json, vercel.json]
+  schedule: [{ cron: "17 */3 * * *" }]
+  workflow_dispatch:
+concurrency: { group: deploy-batched, cancel-in-progress: true }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Quiet period (a newer push cancels this run)
+        if: github.event_name == 'push'
+        run: sleep $(( ${QUIET:-20} * 60 ))
+        env: { QUIET: "${{ vars.DEPLOY_QUIET_MIN }}" }
+      - name: Trigger the Vercel deploy hook
+        env: { HOOK: "${{ secrets.VERCEL_DEPLOY_HOOK }}" }
+        run: |
+          if [ -z "$HOOK" ]; then echo "::notice::VERCEL_DEPLOY_HOOK is not set; nothing deployed."; exit 0; fi
+          curl -fsS -X POST "$HOOK" > /dev/null && echo "Deploy of main requested."

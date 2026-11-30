@@ -7,10 +7,12 @@
   "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }],
   "git": {
     "deploymentEnabled": {
+      "main": false,
       "swarm/*": false,
       "design/*": false,
       "docs/*": false,
       "chore/*": false
     }
-  }
+  },
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- src public api index.html package.json package-lock.json vite.config.ts tsconfig.json vercel.json"
 }
