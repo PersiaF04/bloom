@@ -46,14 +46,16 @@ export async function recordReplay(o: RecordOptions): Promise<RecordResult> {
     rec.start()
     const t0 = now()
     let cancelled = false
-    await new Promise<void>((resolve) => {
+    await new Promise<void>((resolve, reject) => {
       const tick = () => {
-        if (signal?.aborted) { cancelled = true; return resolve() }
-        const p = Math.min(1, (now() - t0) / duration), clock = start + (end - start) * p
-        replay.controls.seek(clock)
-        world.renderFrame(clock)
-        if (p >= 1) return resolve()
-        raf(tick)
+        try {
+          if (signal?.aborted) { cancelled = true; return resolve() }
+          const p = Math.min(1, (now() - t0) / duration), clock = start + (end - start) * p
+          replay.controls.seek(clock)
+          world.renderFrame(clock)
+          if (p >= 1) return resolve()
+          raf(tick)
+        } catch (e) { reject(e) }
       }
       raf(tick)
     })

@@ -62,6 +62,16 @@ describe('recordReplay', () => {
     f.world.home = vi.fn(() => { throw new Error('boom') })
     expect((await recordReplay(f.base)).kind).toBe('png')
   })
+  it('settles with a png and cleans up when renderFrame throws inside a frame', async () => {
+    const s = setup()
+    let calls = 0
+    s.world.renderFrame = vi.fn(() => { if (++calls === 1) throw new Error('render boom') })
+    const r = await recordReplay(s.base)
+    expect(r.kind).toBe('png')
+    expect(s.track.stop).toHaveBeenCalled()
+    expect(s.controls.exit).toHaveBeenCalled()
+    expect(s.world.focus).toHaveBeenCalledWith(3, 4, 2)
+  })
   it('restores an active playing replay', async () => {
     const s = setup()
     s.controls.seek(150); s.controls.play()
