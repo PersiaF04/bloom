@@ -69,4 +69,28 @@ describe('FocusScreen', () => {
     expect(screen.getByRole('status')).toHaveTextContent('wilted')
     expect(document.querySelector('[data-stage="wilted"]')).not.toBeNull()
   })
+  describe('embedded', () => {
+    it('has no main landmark or standalone pot, and shows task input with one primary action', () => {
+      const { onStart } = setup(idle, { embedded: true })
+      expect(screen.queryByRole('main')).toBeNull()
+      expect(document.querySelector('[data-stage]')).toBeNull()
+      expect(screen.getAllByRole('button', { name: /start/i })).toHaveLength(1)
+      fireEvent.change(screen.getByLabelText('What are you working on?'), { target: { value: 'Write essay' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Start focusing' }))
+      expect(onStart).toHaveBeenCalledWith(25, 'Write essay')
+    })
+    it('counts down the real phase duration for debug sessions', () => {
+      const dbg: TimerState = { status: 'running', minutes: 1, startedAt: 0, elapsed: 15000 }
+      setup(dbg, { embedded: true, durationMs: 60000 })
+      expect(screen.getByRole('status')).toHaveTextContent('0:45 left')
+      expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '25')
+    })
+    it('confirms before giving up', () => {
+      const { onCancel } = setup(running, { embedded: true })
+      giveUp()
+      expect(onCancel).not.toHaveBeenCalled()
+      confirmGiveUp()
+      expect(onCancel).toHaveBeenCalledTimes(1)
+    })
+  })
 })
