@@ -1,0 +1,5 @@
+.pin { display: grid; place-items: center; min-width: 2rem; height: 2rem; padding: 0; border: 2px solid var(--color-on-coin); border-radius: 50%; background: var(--color-coin); color: var(--color-on-coin); font: 600 .8125rem/1 var(--font-text, inherit); cursor: pointer; transition: scale .2s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.pin[aria-pressed='true'] { scale: 1.35; background: var(--color-coin-press); }
+.pin:focus-visible { outline: 3px solid var(--color-focus, currentColor); outline-offset: 2px; }
+.pin-wilt { background: oklch(0.8 0.03 80); border-style: dashed; }
+@media (prefers-reduced-motion: reduce) { .pin { transition: none; } }
