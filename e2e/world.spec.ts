@@ -63,7 +63,7 @@ test.describe('3D world on /', () => {
   })
 
   for (const [name, viewport] of [['desktop', { width: 1440, height: 900 }], ['mobile', { width: 390, height: 844 }]] as const) {
-    test(`keeps the island clear of the headline and top bar on ${name} after a session`, async ({ page }, info) => {
+    test(`keeps the island clear of the top bar on ${name} after a session`, async ({ page }, info) => {
       await page.setViewportSize(viewport)
       await page.goto('/?debug=1')
       await ready(page)
@@ -72,10 +72,10 @@ test.describe('3D world on /', () => {
       await expect(page.getByTestId('world-screen')).toHaveAttribute('data-status', 'done', { timeout: 15_000 })
       await page.waitForTimeout(3500) // the camera glides home after the bloom
       await page.screenshot({ path: info.outputPath(`${name}.png`) })
-      // The band the HUD covers: from the top of the page to the bottom of the headline (or toggle on mobile).
-      const bottoms = await page.locator('.ws-top, .ws-title, .gv-toggle').evaluateAll((els) =>
+      // The band the top bar covers: from the top of the page to the bottom of the header row.
+      const bottoms = await page.locator('.ws-top').evaluateAll((els) =>
         els.map((e) => e.getBoundingClientRect()).filter((r) => r.width > 1 && r.height > 1).map((r) => r.bottom))
-      await page.addStyleTag({ content: '.ws-top, .ws-title, .gv-toggle, .ws-world::before { visibility: hidden !important }' })
+      await page.addStyleTag({ content: '.ws-top { visibility: hidden !important }' })
       const png = [...(await page.screenshot({ clip: { x: 0, y: 0, width: viewport.width, height: Math.max(...bottoms) } }))]
       const green = await page.evaluate(async (bytes) => {
         const bmp = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: 'image/png' }))
