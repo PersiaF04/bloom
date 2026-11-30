@@ -17,5 +17,6 @@
       "docs/*": false,
       "chore/*": false
     }
-  }
+  },
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- src public api index.html package.json package-lock.json vite.config.ts tsconfig.json vercel.json"
 }
