@@ -12,7 +12,8 @@ const mode = (m: '2d' | '3d', setPreferred = vi.fn()) => ({ mode: m, message: nu
 describe('GardenViewport', () => {
   it('loads the injected renderer behind a loading state when 3D is allowed', async () => {
     render(<GardenViewport sessions={fixtureSessions} mode={mode('3d')} loadRenderer={async () => ({ default: Ok })} />)
-    expect(screen.getByRole('status').textContent).toMatch(/Growing/)
+    expect(screen.getByText(/Growing your 3D garden/).getAttribute('aria-busy')).toBe('true')
+    expect(screen.queryByRole('status')).toBeNull() // never competes with the timer's live region
     expect(await screen.findByTestId('fake-3d')).toBeTruthy()
   })
   it('does not load 3D and explains why when the mode is 2D', () => {
@@ -57,7 +58,8 @@ describe('GardenViewport', () => {
     it('lazy-loads the world canvas behind the loading state and shows the summary', async () => {
       const load = vi.fn(async () => ({ default: World }))
       render(<GardenViewport sessions={fixtureSessions} world={world} mode={mode('3d')} loadWorld={load} />)
-      expect(screen.getByRole('status').textContent).toMatch(/Growing/)
+      expect(screen.getByText(/Growing your 3D garden/).getAttribute('aria-busy')).toBe('true')
+      expect(screen.queryByRole('status')).toBeNull() // never competes with the timer's live region
       expect(await screen.findByTestId('fake-world')).toBeTruthy()
       expect(screen.getByTestId('world-summary').textContent).toMatch(/3 plants/)
     })
