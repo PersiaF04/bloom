@@ -1,7 +1,7 @@
 # Bloom wave 3: a 3D garden world you build by focusing (product-grade)
 
 Repo: PersiaF04/bloom (public, React 19 + Vite + R3F/drei, Tailwind v4 tokens, Vitest, Playwright). Live:
-https://bloom-focus.vercel.app. Read DESIGN.md (direction B: cosy garden-game HUD, Lilita One + Rubik, pond-green
+https://bloom-focus-pink.vercel.app. Read DESIGN.md (direction B: cosy garden-game HUD, Lilita One + Rubik, pond-green
 ground, coin-yellow), docs/design/direction-b/, docs/contracts.md and docs/architecture/ first. Wave 2 already ships:
 plant3dSpec + stable placement (src/garden3d/spec.ts, placement.ts), instanced chunky plants, grow/sway motion, coin
 pins, IslandScene + Garden3D, 2D/3D policy, GardenViewport, StatsBar, SessionLog, WeekGrid, abandoned-attempt store,
@@ -74,3 +74,49 @@ world grows and changes over weeks. You open it to start a session and to look a
 Kind stays **hack** in .harness/project.json: no sign-in, no backend, no payments, no analytics. Small PRs
 (50-150 authored lines, never over 200; lockfiles and generated assets don't count), each green alone; modules
 under 300 lines. Original art only.
+
+## Tone (Persia, 2026-11-30): less feminine, more like the prototype
+"Fun and somewhat cute" means a cosy **game**, not a pretty one. Follow the direction-B prototype
+(docs/design/direction-b/): pond-green ground, coin-yellow actions, chunky Lilita One, a sturdy game HUD.
+- The world reads as a garden **island you build**: trees, bushes, rocks, wood and stone, paths, fences, a
+  windmill or greenhouse as landmarks. Flowers are one species among many, never the theme.
+- No pink-first palette, no hearts, sparkles, petals drifting across the screen, script type or "dear"/"spell" copy.
+  Accents stay coin-yellow and warm greens; the one bloom colour comes from the plant spec.
+- Effects are punchy and physical (drop, bounce, dust puff, leaves), not glittery.
+- Copy is plain and confident: "Start focusing", "Plant grown", "Level 4: Sunflower unlocked".
+
+## Lo-fi radio and ambient vibe (Persia, 2026-11-30)
+Two extra contracts; world-canvas and world-screen mount them.
+- **lofi-radio** (`src/audio/lofi/**`, `src/hud/Radio.tsx`): a generative lo-fi player built on the WebAudio
+  engine (src/audio/engine.ts): jazzy 7th/9th chord progressions on a soft electric-piano voice, a lazy boom-bap
+  beat (kick, snare, swung hats), vinyl crackle and gentle tape wobble, 70-85 BPM; three "stations" (Morning,
+  Rainy, Night) with different keys/tempos/textures and a seeded generator so each play differs. HUD control in
+  direction B: play/pause, station name, next, volume; remembered in preferences; silent until a user gesture;
+  ducks under plant/bloom/level SFX; keeps playing during focus. No samples or third-party audio.
+- **ambient-vibe** (`src/world/ambience/**`, `src/audio/ambience.ts`): pollen motes and the odd drifting leaf by
+  day, fireflies at dusk/night (instanced points, cheap), soft distance fog and a subtle glow on lanterns and
+  fireflies, a warm sky gradient keyed to local time; a quiet nature bed (birdsong by day, crickets at night,
+  water lapping) synthesized in WebAudio, under its own toggle. Cosy and grounded: no fairies, sparkles or hearts.
+  Reduced motion: particles freeze or hide, sounds unchanged unless sound is off.
+
+## Shared team island (Persia, 2026-11-30)
+Bloom's distinctive feature: a team's focus grows one shared island, live.
+- **Teams without sign-in:** "Create a team island" returns a short invite code/link (high entropy, e.g. 10
+  chars); "Join" takes the code and a display name. Membership is a random member id kept in localStorage.
+- **What is shared:** per finished session only `{ memberId, displayName, sessionId, minutes, species, hue, at }`;
+  task names stay private unless the member turns on "share task names". Abandoned attempts are not shared.
+- **API (Vercel Functions, `api/team/*`):** `POST /api/team` -> `{ code }`; `POST /api/team/:code/join` ->
+  `{ memberId }`; `POST /api/team/:code/plants` (append); `GET /api/team/:code/plants?since=<cursor>` -> new plants
+  plus members. Storage is behind a `TeamStore` interface (`src/team/store.ts`): an in-memory/test store now, the
+  real store (Vercel Blob or Upstash Redis, pending Persia's go-ahead) behind the same interface.
+- **World:** a Team toggle switches the island to the team view: each member gets a district with a coloured banner
+  and name sign; new teammate plants arrive with the drop-and-bounce and a small HUD toast ("Sam grew a tree, 50
+  min"); a member list in the HUD with today's focus minutes. Polls every 10 s while visible (SSE later).
+- **Offline:** your plants queue locally and post when back online; your own island keeps working without the team.
+- Tone as above: a cosy game, not cutesy.
+
+## Creature behaviour (Persia, 2026-11-30: "the creatures should move")
+Make the wildlife feel alive, not orbiting: bees flit flower to flower and hover; butterflies meander, flutter and
+land; birds fly in from the edge, land on trees/fences, hop, and take off when the camera nears; a few ground critters
+(rabbit, hedgehog, frog) wander paths and hop away when tapped. Chunky low-poly models (not boxes), colours from the
+warm palette (no pink). Instanced, poses written in useFrame, capped counts; reduced motion freezes them in place.
