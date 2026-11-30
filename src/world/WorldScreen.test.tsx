@@ -17,7 +17,7 @@ afterEach(() => { vi.useRealTimers() })
 describe('WorldScreen', () => {
   it('lays the HUD over the world: heading, nav, stats with the sample label, and one primary action', () => {
     render(<Harness />)
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Focus, and your island grows.')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Grow your island')
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument()
     expect(stats()).toHaveTextContent('0 plants')
     expect(stats()).toHaveTextContent('Sample garden')
@@ -39,5 +39,6 @@ describe('WorldScreen', () => {
     expect(stats()).toHaveTextContent('1 plant')
     expect(stats()).toHaveTextContent('1 min focused')
     expect(stats()).toHaveTextContent('Level 1')
+    expect(screen.getByRole('listitem', { name: /^Plant, .* · 1 min$/ })).toHaveAttribute('tabindex', '0')
   })
 })
