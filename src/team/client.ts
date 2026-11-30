@@ -11,7 +11,7 @@ const MAX_PAGES = 10
 const MAX_FLUSH = 500
 
 /** `sharedThrough`: sessions finished at or before this are already queued or were before joining. */
-export interface Membership { code: string; memberId: string; displayName: string; joinedAt: number; shareTasks: boolean; sharedThrough: number }
+export interface Membership { code: string; memberId: string; secret: string; displayName: string; joinedAt: number; shareTasks: boolean; sharedThrough: number }
 export interface TeamView { members: Member[]; plants: SharedPlant[]; cursor: number }
 export const EMPTY_VIEW: TeamView = { members: [], plants: [], cursor: 0 }
 
@@ -63,9 +63,9 @@ export function createTeamClient(opts: TeamClientOptions = {}) {
   async function join(code: string, displayName: string): Promise<Membership> {
     const clean = code.trim().toLowerCase()
     const name = displayName.trim().slice(0, DISPLAY_NAME_MAX)
-    const { memberId } = await post<{ memberId: string }>(`/${encodeURIComponent(clean)}/join`, { displayName: name })
+    const { memberId, secret } = await post<{ memberId: string; secret: string }>(`/${encodeURIComponent(clean)}/join`, { displayName: name })
     const at = now()
-    const next: Membership = { code: clean, memberId, displayName: name, joinedAt: at, shareTasks: false, sharedThrough: at }
+    const next: Membership = { code: clean, memberId, secret, displayName: name, joinedAt: at, shareTasks: false, sharedThrough: at }
     write(TEAM_KEY, next)
     write(TEAM_QUEUE_KEY, [])
     return next
@@ -80,7 +80,7 @@ export function createTeamClient(opts: TeamClientOptions = {}) {
     const items = fresh.map((s): PlantInput => {
       const { species, spec } = plant3dSpec(s)
       const item: PlantInput = {
-        memberId: m.memberId, sessionId: s.id, species, at: s.finishedAt,
+        memberId: m.memberId, secret: m.secret, sessionId: s.id, species, at: s.finishedAt,
         minutes: Math.min(MAX_MINUTES, Math.max(1, Math.round(s.minutes))), hue: ((Math.round(spec.hue) % 360) + 360) % 360 }
       const task = m.shareTasks ? taskFor(s.id) : undefined
       return task ? { ...item, shareTask: true, task } : item

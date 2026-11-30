@@ -12,8 +12,8 @@ const post = (url: string, body: unknown) => new Request(url, { method: 'POST', 
 async function setup() {
   const store = createMemoryStore()
   const { code } = await (await createTeam(store, NOW)).json()
-  const { memberId } = await (await joinTeam(post(`${base}/${code}/join`, { displayName: 'Sam' }), store, NOW)).json()
-  return { store, code: code as string, memberId: memberId as string }
+  const joined = await (await joinTeam(post(`${base}/${code}/join`, { displayName: 'Sam' }), store, NOW)).json()
+  return { store, code: code as string, memberId: joined.memberId as string, secret: joined.secret as string }
 }
 
 describe('team API handlers', () => {
@@ -25,9 +25,9 @@ describe('team API handlers', () => {
   })
 
   it('creates, joins, posts and lists without leaking unshared task names', async () => {
-    const { store, code, memberId } = await setup()
+    const { store, code, memberId, secret } = await setup()
     expect(isTeamCode(code)).toBe(true)
-    const body = { memberId, sessionId: 's1', minutes: 50, species: 'tree', hue: 40, at: NOW, task: 'private' }
+    const body = { memberId, secret, sessionId: 's1', minutes: 50, species: 'tree', hue: 40, at: NOW, task: 'private' }
     const res = await addPlant(post(`${base}/${code}/plants`, body), store, NOW)
     expect(res.status).toBe(201)
     expect((await addPlant(post(`${base}/${code}/plants`, body), store, NOW)).status).toBe(200)
@@ -40,15 +40,15 @@ describe('team API handlers', () => {
   })
 
   it('keeps shared task names', async () => {
-    const { store, code, memberId } = await setup()
-    const body = { memberId, sessionId: 's1', minutes: 15, species: 'flower', hue: 1, at: NOW, shareTask: true, task: 'Read' }
+    const { store, code, memberId, secret } = await setup()
+    const body = { memberId, secret, sessionId: 's1', minutes: 15, species: 'flower', hue: 1, at: NOW, shareTask: true, task: 'Read' }
     await addPlant(post(`${base}/${code}/plants`, body), store, NOW)
     expect((await (await listPlants(new Request(`${base}/${code}/plants`), store)).json()).plants[0].task).toBe('Read')
   })
 
   it('rejects bad input with clear statuses', async () => {
-    const { store, code, memberId } = await setup()
-    const ok = { memberId, sessionId: 's1', minutes: 15, species: 'flower', hue: 1, at: NOW }
+    const { store, code, memberId, secret } = await setup()
+    const ok = { memberId, secret, sessionId: 's1', minutes: 15, species: 'flower', hue: 1, at: NOW }
     const status = async (r: Promise<Response>) => (await r).status
     expect(await status(joinTeam(post(`${base}/BAD/join`, { displayName: 'x' }), store))).toBe(400)
     expect(await status(joinTeam(post(`${base}/zzzzzzzzzz/join`, { displayName: 'x' }), store))).toBe(404)
@@ -58,6 +58,24 @@ describe('team API handlers', () => {
     expect(await status(addPlant(post(`${base}/${code}/plants`, { ...ok, memberId: 'stranger' }), store, NOW))).toBe(403)
     expect(await status(listPlants(new Request(`${base}/${code}/plants?since=-1`), store))).toBe(400)
     expect(await status(listPlants(new Request(`${base}/zzzzzzzzzz/plants`), store))).toBe(404)
+  })
+
+  it('only lets a member post with their own private secret', async () => {
+    const { store, code, memberId, secret } = await setup()
+    const joined2 = await (await joinTeam(post(`${base}/${code}/join`, { displayName: 'Alex' }), store, NOW)).json()
+    expect(joined2.secret).not.toBe(secret)
+    const plant = { memberId, secret, sessionId: 's1', minutes: 20, species: 'bush', hue: 5, at: NOW }
+    const url = `${base}/${code}/plants`
+    const status = async (b: unknown) => (await addPlant(post(url, b), store, NOW)).status
+    expect(await status({ ...plant, secret: joined2.secret })).toBe(403) // teammate posting as Sam
+    expect(await status({ ...plant, secret: 'A'.repeat(43) })).toBe(403)
+    const { secret: _s, ...noSecret } = plant // eslint-disable-line @typescript-eslint/no-unused-vars
+    expect(await status(noSecret)).toBe(400)
+    expect(await status(plant)).toBe(201)
+    const listed = await (await listPlants(new Request(url), store)).text()
+    expect(listed).not.toContain(secret)
+    expect(listed).not.toContain(joined2.secret)
+    expect(listed).not.toMatch(/secret|hash/i)
   })
 
   it('maps store failures to 503/500', async () => {

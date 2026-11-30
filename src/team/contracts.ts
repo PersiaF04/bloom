@@ -17,18 +17,19 @@ export interface SharedPlant {
   memberId: string; displayName: string; sessionId: string; minutes: number; species: Species; hue: number; at: number; task?: string }
 /** POST /api/team/:code/plants body; displayName comes from the member record, never the client. */
 export interface PlantInput {
-  memberId: string; sessionId: string; minutes: number; species: Species; hue: number; at: number; shareTask?: boolean; task?: string }
+  memberId: string; secret: string; sessionId: string; minutes: number; species: Species; hue: number; at: number; shareTask?: boolean; task?: string }
 export interface Team { code: string; createdAt: number; members: Member[] }
 /** `cursor` is opaque to clients: pass it back as `since`. `more` means another page is ready now. */
 export interface TeamSnapshot { members: Member[]; plants: SharedPlant[]; cursor: number; more: boolean }
 
-export type AddPlantResult = 'ok' | 'duplicate' | 'not-found' | 'not-member' | 'full'
+export type AddPlantResult = 'ok' | 'duplicate' | 'not-found' | 'not-member' | 'bad-secret' | 'full'
 export interface TeamStore {
   /** false when the code is taken. */
   createTeam(code: string, now: number): Promise<boolean>
-  /** null when the team is missing or full. */
-  join(code: string, displayName: string, now: number): Promise<Member | null>
-  addPlant(code: string, plant: Omit<SharedPlant, 'displayName'>): Promise<AddPlantResult>
+  /** null when the team is missing or full. `secretHash` is the SHA-256 hex of the member's private secret; the raw secret is never stored. */
+  join(code: string, displayName: string, now: number, secretHash: string): Promise<Member | null>
+  /** `secretHash` must match the one stored at join, otherwise 'bad-secret'. */
+  addPlant(code: string, plant: Omit<SharedPlant, 'displayName'>, secretHash: string): Promise<AddPlantResult>
   /** Plants appended after `cursor` (0 = from the start); null when the team is missing. */
   plantsSince(code: string, cursor: number): Promise<TeamSnapshot | null>
 }

@@ -17,6 +17,17 @@ async function readJson(req: Request): Promise<unknown | 'too-large' | 'bad-json
   try { return JSON.parse(text) } catch { return 'bad-json' }
 }
 
+/** 256-bit random member secret, base64url. Returned once at join, never listed. */
+export function newMemberSecret(random: (bytes: Uint8Array) => Uint8Array = (b) => crypto.getRandomValues(b)): string {
+  return btoa(String.fromCharCode(...random(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+
+/** SHA-256 hex; sufficient for a high-entropy random secret. */
+export async function hashSecret(secret: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret))
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
 export function newTeamCode(random: (bytes: Uint8Array) => Uint8Array = (b) => crypto.getRandomValues(b)): string {
   const n = TEAM_CODE_ALPHABET.length
   let code = ''
@@ -55,11 +66,12 @@ export const joinTeam = (req: Request, store: TeamStore, now = Date.now()) => gu
   if (body === 'too-large') return fail(413, 'too-large')
   const input = body === 'bad-json' ? null : parseJoin(body)
   if (!input) return fail(400, 'invalid-name')
-  const member = await store.join(code, input.displayName, now)
-  return member ? json(201, { memberId: member.id }) : fail(404, 'team-not-found-or-full')
+  const secret = newMemberSecret()
+  const member = await store.join(code, input.displayName, now, await hashSecret(secret))
+  return member ? json(201, { memberId: member.id, secret }) : fail(404, 'team-not-found-or-full')
 })
 
-const PLANT_STATUS = { ok: 201, duplicate: 200, 'not-found': 404, 'not-member': 403, full: 409 } as const
+const PLANT_STATUS = { ok: 201, duplicate: 200, 'not-found': 404, 'not-member': 403, 'bad-secret': 403, full: 409 } as const
 
 export const addPlant = (req: Request, store: TeamStore, now = Date.now()) => guard(async () => {
   const code = codeFromUrl(req.url)
@@ -68,8 +80,8 @@ export const addPlant = (req: Request, store: TeamStore, now = Date.now()) => gu
   if (body === 'too-large') return fail(413, 'too-large')
   const input = body === 'bad-json' ? null : parsePlant(body, now)
   if (!input) return fail(400, 'invalid-plant')
-  const { shareTask: _omit, ...plant } = input // eslint-disable-line @typescript-eslint/no-unused-vars
-  const result = await store.addPlant(code, plant)
+  const { shareTask: _omit, secret, ...plant } = input // eslint-disable-line @typescript-eslint/no-unused-vars
+  const result = await store.addPlant(code, plant, await hashSecret(secret))
   return result === 'ok' || result === 'duplicate' ? json(PLANT_STATUS[result], { ok: true }) : fail(PLANT_STATUS[result], result)
 })
 

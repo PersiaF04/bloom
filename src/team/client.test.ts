@@ -30,7 +30,7 @@ describe('team client', () => {
     const server = fakeServer()
     const sam = createTeamClient({ fetch: server.fetch, now: () => NOW })
     const m = await sam.create('  Sam ')
-    expect(m).toMatchObject({ displayName: 'Sam', shareTasks: false, sharedThrough: NOW })
+    expect(m).toMatchObject({ displayName: 'Sam', shareTasks: false, sharedThrough: NOW, secret: expect.stringMatching(/^[A-Za-z0-9_-]{32,64}$/) })
     expect(createTeamClient({ fetch: server.fetch }).membership()).toEqual(m) // persisted in localStorage
     expect(sam.enqueue([session('old', NOW - 1), session('a', NOW + 1, 50)], () => 'Secret plan')).toBe(1)
     expect(sam.enqueue([session('a', NOW + 1, 50)])).toBe(0) // watermark prevents re-queueing
@@ -68,7 +68,7 @@ describe('team client', () => {
   it('stops on 5xx but drops items the server rejects for good', async () => {
     const responses = [503, 400, 201]
     const fetch = vi.fn(async () => new Response('{}', { status: responses.shift() ?? 201 }))
-    localStorage.setItem('bloom:team', JSON.stringify({ code: 'abc234defg', memberId: 'm1', displayName: 'S', joinedAt: 0, shareTasks: false, sharedThrough: 0 }))
+    localStorage.setItem('bloom:team', JSON.stringify({ code: 'abc234defg', memberId: 'm1', secret: 's'.repeat(43), displayName: 'S', joinedAt: 0, shareTasks: false, sharedThrough: 0 }))
     const c = createTeamClient({ fetch: fetch as unknown as typeof globalThis.fetch })
     c.enqueue([session('a', 1), session('b', 2)])
     expect(await c.flush()).toBe(0)
@@ -84,7 +84,7 @@ describe('team client', () => {
       setItem: () => { throw new Error('QuotaExceededError') },
       removeItem: () => undefined,
     } as unknown as Storage
-    stale['bloom:team'] = JSON.stringify({ code: 'abc234defg', memberId: 'm1', displayName: 'S', joinedAt: 0, shareTasks: false, sharedThrough: 0 })
+    stale['bloom:team'] = JSON.stringify({ code: 'abc234defg', memberId: 'm1', secret: 's'.repeat(43), displayName: 'S', joinedAt: 0, shareTasks: false, sharedThrough: 0 })
     const fetch = vi.fn(async (...args: [unknown, RequestInit?]) => { void args; return new Response('{}', { status: 200 }) })
     const c = createTeamClient({ fetch: fetch as unknown as typeof globalThis.fetch, storage: store })
     c.enqueue([session('a', 1), session('b', 2)])
