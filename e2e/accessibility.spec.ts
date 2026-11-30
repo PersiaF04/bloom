@@ -76,7 +76,7 @@ test('reduced motion: no infinite animations while timer runs', async ({ page })
 test('404 recovery returns to the timer', async ({ page }) => {
   await page.goto('/nope')
   await page.getByRole('button', { name: 'Back to timer' }).click()
-  await expect(page.getByRole('heading', { name: 'Focus' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Start focusing' })).toBeVisible()
 })
 
 test('denied storage shows a recoverable error', async ({ page }) => {
