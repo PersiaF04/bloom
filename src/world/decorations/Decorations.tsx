@@ -8,7 +8,7 @@ import { POND_RADIUS } from './place'
  */
 export const DECO_COLORS = { stone: '#c9bfae', wood: '#b88a5a', post: '#8d6a44', lamp: '#ffd36b', water: '#4fa3c0', bank: '#e6d3a3' } as const
 
-/** Lanterns glow at dusk and night (local `hour`), and only faintly by day. */
+/** Lanterns glow via emissive material only (no per-lantern point lights: they scale with districts and force shader recompiles). Glow at dusk and night (local `hour`), and only faintly by day. */
 export const lanternGlow = (hour: number) => ({ dawn: 0.4, day: 0.05, dusk: 1.2, night: 2.2 })[lightFor(hour).name as 'dawn' | 'day' | 'dusk' | 'night']
 
 const flat = (color: string, extra: object = {}) => <meshStandardMaterial color={color} flatShading roughness={0.9} {...extra} />
@@ -26,7 +26,6 @@ function One({ d, glow }: { d: Decoration; glow: number }) {
     <group position={at}>
       <mesh position={[0, 0.3, 0]} castShadow><cylinderGeometry args={[0.05, 0.07, 0.6, 6]} />{flat(DECO_COLORS.post)}</mesh>
       <mesh position={[0, 0.7, 0]}><sphereGeometry args={[0.16, 8, 6]} />{flat(DECO_COLORS.lamp, { emissive: DECO_COLORS.lamp, emissiveIntensity: glow })}</mesh>
-      {glow > 0.5 && <pointLight position={[0, 0.7, 0]} color={DECO_COLORS.lamp} intensity={glow} distance={3} />}
     </group>
   )
   return (
