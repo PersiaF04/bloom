@@ -42,3 +42,10 @@ export function chunkGroups(groups: Owned[], size = CHUNK): Chunk[] {
 
 /** Detail on/off for a chunk at `dist` from the camera; keeps `prev` inside the NEAR..FAR band (no flicker). */
 export const detailVisible = (dist: number, prev: boolean): boolean => (prev ? dist < FAR : dist < NEAR)
+
+export const ZOOM_HIDE = 6, ZOOM_SHOW = 7 // orthographic px/unit: below the world rig floor (ZOOM_MIN 8, home ~9), so detail never hides there
+/** Orthographic detail on/off from camera.zoom (the world rig sits ~35 units up, so distance never works there). */
+export const detailVisibleZoom = (zoom: number, prev: boolean): boolean => (prev ? zoom > ZOOM_HIDE : zoom >= ZOOM_SHOW)
+/** LOD dispatch: zoom for orthographic cameras, distance for perspective ones. */
+export const detailVisibleFor = (cam: { isOrthographicCamera?: boolean; zoom: number }, dist: number, prev: boolean): boolean =>
+  cam.isOrthographicCamera ? detailVisibleZoom(cam.zoom, prev) : detailVisible(dist, prev)

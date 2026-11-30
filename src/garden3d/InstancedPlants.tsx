@@ -4,7 +4,7 @@ import { Color, Frustum, Matrix4, Object3D, Sphere, Vector3, type InstancedMesh 
 import type { Placement, Plant3DSpec } from '../wave2/contracts'
 import { buildInstances, type Group, type Shape } from './instances'
 import type { PlantFrame } from './usePlantMotion'
-import { chunkGroups, detailVisible, type Chunk } from './lod'
+import { chunkGroups, detailVisibleFor, type Chunk } from './lod'
 
 export type Frame = PlantFrame & { drop?: number } // drop: explicit fall height; omitted = derived from undersize
 export type FrameRef = { current: ReadonlyMap<string, Frame> | null } // motion frames: a ref, never React state
@@ -43,7 +43,7 @@ function GroupMesh({ group, frames, onPick }: { group: Chunk; frames?: FrameRef;
     if (!m) return
     const s = group.sphere
     ctr.set(s.x, s.y, s.z)
-    if (group.detail) m.visible = shown.current = detailVisible(camera.position.distanceTo(ctr), shown.current)
+    if (group.detail) m.visible = shown.current = detailVisibleFor(camera, camera.position.distanceTo(ctr), shown.current)
     frustum.setFromProjectionMatrix(pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
     if (!m.visible || !frustum.intersectsSphere(m.boundingSphere!) || f === applied.current) return // culled: refresh when back in view
     group.owners.forEach((o, n) => { const fr = f?.get(o.sessionId); m.setMatrixAt(n, fr ? motionMatrix(o.x, o.z, fr, mat).multiply(base.current[n]) : base.current[n]) })
