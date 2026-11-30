@@ -14,13 +14,17 @@ export function clampTarget(t: CameraTarget, b: Bounds): CameraTarget {
   return { x: clamp(t.x, b.minX, b.maxX), z: clamp(t.z, b.minZ, b.maxZ), zoom: clampZoom(t.zoom) }
 }
 
-/** Zoom (px/unit) that fits the whole plot, diamond-projected, into a viewport. */
-export function fitZoom(b: Bounds, width: number, height: number): number {
-  const w = b.maxX - b.minX + PAD
-  const d = b.maxZ - b.minZ + PAD
-  const sx = (w + d) / Math.SQRT2 // screen-horizontal extent of the rotated rectangle
-  const sy = ((w + d) / Math.SQRT2) * Math.sin(ELEVATION)
-  return clampZoom(Math.min(width / sx, height / sy))
+/** Zoom (px/unit) that keeps the whole plot, diamond-projected, inside the viewport while the camera looks at `at`
+ *  (default: the plot's centre; home looks at the newest district), with PAD/2 world units of margin on every side. */
+export function fitZoom(b: Bounds, width: number, height: number, at?: { x: number; z: number }): number {
+  const cx = at?.x ?? (b.minX + b.maxX) / 2, cz = at?.z ?? (b.minZ + b.maxZ) / 2, m = PAD / 2
+  const c = Math.cos(AZIMUTH), s = Math.sin(AZIMUTH)
+  let sx = 1e-6, sy = 1e-6 // farthest screen-horizontal / vertical reach of a corner from the target, in world units
+  for (const x of [b.minX - m, b.maxX + m]) for (const z of [b.minZ - m, b.maxZ + m]) {
+    sx = Math.max(sx, Math.abs((x - cx) * c - (z - cz) * s))
+    sy = Math.max(sy, Math.abs((x - cx) * s + (z - cz) * c) * Math.sin(ELEVATION))
+  }
+  return clampZoom(Math.min(width / 2 / sx, height / 2 / sy))
 }
 
 /** Frame-rate independent exponential smoothing. */

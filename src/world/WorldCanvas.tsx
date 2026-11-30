@@ -22,7 +22,7 @@ export function homeCamera(live: Camera, model: Pick<WorldModel, 'home' | 'bound
   const cam = live.clone() as OrthographicCamera, dir = live.getWorldDirection(new Vector3())
   const look = live.position.clone().addScaledVector(dir, -live.position.y / (dir.y || -1)) // where the view meets y=0
   cam.position.sub(look).add(new Vector3(model.home.x, 0, model.home.z))
-  cam.zoom = fitZoom(model.bounds, width, height); cam.updateProjectionMatrix(); cam.updateMatrixWorld()
+  cam.zoom = fitZoom(model.bounds, width, height, model.home); cam.updateProjectionMatrix(); cam.updateMatrixWorld()
   return cam
 }
 /** Publishes the R3F internals, then flags ready after the second frame callback, i.e. once a frame has rendered. */

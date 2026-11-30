@@ -1,5 +1,20 @@
+import { OrthographicCamera, Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
 import { ZOOM_MAX, ZOOM_MIN, clampTarget, clampZoom, damp, step, fitZoom, isTap, keyVector, keyboardScoped, panDelta, pinchZoom, wheelZoom } from './math'
+import { AZIMUTH, ELEVATION } from './math'
+import { layoutWorld } from '../layout'
+
+/** Projects the plot's corners through a real three.js camera posed like CameraRig; returns the largest |NDC|. */
+function reach(bounds: typeof b, at: { x: number; z: number }, w: number, h: number) {
+  const cam = new OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, 0.1, 400), r = 60 * Math.cos(ELEVATION)
+  cam.position.set(at.x + r * Math.sin(AZIMUTH), 60 * Math.sin(ELEVATION), at.z + r * Math.cos(AZIMUTH))
+  cam.zoom = fitZoom(bounds, w, h, at); cam.lookAt(at.x, 0, at.z); cam.updateProjectionMatrix(); cam.updateMatrixWorld()
+  let max = 0
+  for (const x of [bounds.minX, bounds.maxX]) for (const z of [bounds.minZ, bounds.maxZ]) {
+    const p = new Vector3(x, 0, z).project(cam); max = Math.max(max, Math.abs(p.x), Math.abs(p.y))
+  }
+  return max
+}
 
 const b = { minX: -6, maxX: 6, minZ: -6, maxZ: 6 }
 describe('camera math', () => {
@@ -13,6 +28,17 @@ describe('camera math', () => {
     expect(m * 14 * Math.SQRT2).toBeLessThanOrEqual(390 + 1e-6)
     expect(fitZoom({ minX: 0, maxX: 40, minZ: 0, maxZ: 40 }, 390, 844)).toBeGreaterThanOrEqual(ZOOM_MIN)
     expect(fitZoom(b, 1440, 900)).toBeGreaterThan(fitZoom({ minX: 0, maxX: 40, minZ: 0, maxZ: 40 }, 1440, 900))
+  })
+  it('fits the whole island with margin from an off-centre home target (the newest district)', () => {
+    const one = layoutWorld([{ id: 'a', at: 0, kind: 'session' }], undefined, 0)
+    const many = layoutWorld(Array.from({ length: 24 }, (_, i) => ({ id: `s${i}`, at: i * 864e5 / 2, kind: 'session' as const })), undefined, 0)
+    for (const l of [one, many]) for (const [w, h] of [[1440, 900], [390, 844]]) {
+      const r = reach(l.bounds, l.home, w, h)
+      expect(r, `${w}x${h}`).toBeLessThan(0.98) // every corner on screen, with a margin
+      expect(r, `${w}x${h}`).toBeGreaterThan(0.6) // and not lost in the middle of the viewport
+    }
+    const mid = [(many.bounds.minX + many.bounds.maxX) / 2, (many.bounds.minZ + many.bounds.maxZ) / 2]
+    expect([many.home.x, many.home.z]).not.toEqual(mid) // the off-centre case the old centred fit cropped
   })
   it('wheel and pinch zoom are monotonic and clamped', () => {
     expect(wheelZoom(50, -100)).toBeGreaterThan(50)
