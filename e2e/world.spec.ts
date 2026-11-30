@@ -23,6 +23,8 @@ const ready = (page: Page) => expect(page.locator('[data-testid="world"][data-re
 
 test.describe('3D world on /', () => {
   test('renders the island into a canvas with real, non-blank pixels', async ({ page }, info) => {
+    // The atmosphere follows the local hour, so night lighting turns the grass olive; pin midday for a stable green check.
+    await page.addInitScript(() => { Date.prototype.getHours = () => 12; Date.prototype.getMinutes = () => 0 })
     await page.goto('/')
     await ready(page)
     await expect(page.locator('canvas')).toHaveCount(1)
