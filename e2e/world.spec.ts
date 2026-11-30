@@ -23,6 +23,7 @@ const ready = (page: Page) => expect(page.locator('[data-testid="world"][data-re
 
 test.describe('3D world on /', () => {
   test('renders the island into a canvas with real, non-blank pixels', async ({ page }, info) => {
+    await page.clock.setFixedTime(new Date(2026, 5, 15, 12, 0)) // lighting follows the local hour; measure grass at midday, not whenever CI runs
     await page.goto('/')
     await ready(page)
     await expect(page.locator('canvas')).toHaveCount(1)
