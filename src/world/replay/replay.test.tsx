@@ -52,6 +52,24 @@ describe('useReplay', () => {
   })
 })
 
+describe('useReplay render budget', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+  it('does not setState per frame over a full replay', () => {
+    let renders = 0
+    const { result } = renderHook(() => { renders++; return useReplay(plants, NOW) })
+    const base = renders
+    act(() => result.current.play())
+    act(() => { vi.advanceTimersByTime(REPLAY_MS + 500) }) // ~770 frames at 16 ms
+    expect(result.current.clock).toBe(NOW)
+    expect(result.current.playing).toBe(false)
+    expect(result.current.clockRef.current).toBe(NOW)
+    // <= ~10 Hz throttle + 3 reveals + play + end, far below one render per frame
+    expect(renders - base).toBeLessThanOrEqual(REPLAY_MS / 100 + 10)
+    expect(renders - base).toBeLessThan(200)
+  })
+})
+
 describe('ReplayBar', () => {
   const state = (over = {}) => ({ active: true, playing: false, clock: 500, start: 0, end: 1000,
     play: vi.fn(), pause: vi.fn(), seek: vi.fn(), exit: vi.fn(), ...over })
