@@ -37,6 +37,14 @@ export function SettingsPanel({ open, onClose, onChanged, view, onView }: Settin
     box.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus()
     return () => { setNote(null); setConfirming(false); before?.focus?.() }
   }, [open])
+  const mounted = useRef(false)
+  useEffect(() => {
+    // Keep focus inside the dialog when the confirmation appears or goes away.
+    if (!open) { mounted.current = false; return }
+    if (!mounted.current) { mounted.current = true; return }
+    const target = confirming ? '[data-focus="keep"]' : '[data-focus="reset"]'
+    box.current?.querySelector<HTMLElement>(target)?.focus()
+  }, [confirming, open])
   if (!open) return null
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Escape') { e.stopPropagation(); if (confirming) setConfirming(false); else onClose(); return }
@@ -107,12 +115,12 @@ export function SettingsPanel({ open, onClose, onChanged, view, onView }: Settin
           <div role="group" aria-label="Confirm reset" className="mt-5 rounded-m border-2 border-rule p-3">
             <p>Reset the garden? Every plant, task name and setting is deleted. Download a backup first.</p>
             <div className="mt-3 flex gap-3">
-              <Button variant="quiet" onClick={() => setConfirming(false)}>Keep my garden</Button>
+              <Button variant="quiet" data-focus="keep" onClick={() => setConfirming(false)}>Keep my garden</Button>
               <Button variant="quiet" onClick={reset}>Yes, reset</Button>
             </div>
           </div>
         ) : (
-          <Button variant="quiet" className="mt-5" onClick={() => setConfirming(true)}>Reset garden…</Button>
+          <Button variant="quiet" data-focus="reset" className="mt-5" onClick={() => setConfirming(true)}>Reset garden…</Button>
         )}
         <div role="status" aria-live="polite" className="mt-4 min-h-6">
           {(error || note) && <p>{error ? `${error.message} Your choice applies until you close the tab.` : note!.text}</p>}
