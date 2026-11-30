@@ -30,6 +30,9 @@ export function fitZoom(b: Bounds, width: number, height: number, at?: { x: numb
 /** Screen px the HUD covers over the canvas: the headline/top bar above and the seed tray below. */
 export interface Insets { top: number; bottom: number }
 export const NO_INSETS: Insets = { top: 0, bottom: 0 }
+/** Re-frame (snap home) only on the first HUD measurement, never when a measured HUD later resizes. */
+export const shouldRefitOnInsets = (prev: Insets | null, next: Insets) =>
+  prev === null || (prev.top === 0 && prev.bottom === 0 && (next.top !== 0 || next.bottom !== 0))
 /** Fit zoom for the free band between the HUD insets, so the island never sits under the headline or the tray. */
 export const framedZoom = (b: Bounds, width: number, height: number, at: { x: number; z: number }, i: Insets) =>
   fitZoom(b, width, Math.max(1, height - i.top - i.bottom), at)

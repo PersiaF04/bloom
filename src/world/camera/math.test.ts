@@ -1,7 +1,7 @@
 import { OrthographicCamera, Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
 import { ZOOM_MAX, ZOOM_MIN, clampTarget, clampZoom, damp, step, fitZoom, isTap, keyVector, keyboardScoped, panDelta, pinchZoom, wheelZoom } from './math'
-import { AZIMUTH, ELEVATION, framedZoom, lookPoint } from './math'
+import { AZIMUTH, ELEVATION, framedZoom, lookPoint, shouldRefitOnInsets } from './math'
 import { layoutWorld } from '../layout'
 
 /** Projects the plot's corners through a real three.js camera posed like CameraRig; returns the largest |NDC|. */
@@ -88,5 +88,16 @@ describe('camera math', () => {
     expect(keyboardScoped({ target: document.createElement('textarea') })).toBe(false)
     expect(keyboardScoped({ target: document.createElement('div') })).toBe(true)
     expect(keyboardScoped({ target: document.body, metaKey: true })).toBe(false)
+  })
+})
+
+describe("shouldRefitOnInsets", () => {
+  it("refits on mount and on the first measurement only", () => {
+    expect(shouldRefitOnInsets(null, { top: 0, bottom: 0 })).toBe(true)
+    expect(shouldRefitOnInsets({ top: 0, bottom: 0 }, { top: 60, bottom: 133 })).toBe(true)
+  })
+  it("does not refit when a measured HUD resizes (tray height change after a session starts)", () => {
+    expect(shouldRefitOnInsets({ top: 60, bottom: 133 }, { top: 60, bottom: 108 })).toBe(false)
+    expect(shouldRefitOnInsets({ top: 60, bottom: 108 }, { top: 60, bottom: 133 })).toBe(false)
   })
 })

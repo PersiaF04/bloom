@@ -1,7 +1,7 @@
 import { forwardRef, useImperativeHandle, useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import type { Bounds, CameraApi, CameraTarget } from '../contracts'
-import { AZIMUTH, ELEVATION, NO_INSETS, clampTarget, framedZoom, isTap, lookPoint, type Insets, keyVector, keyboardScoped, panDelta, pinchZoom, step, wheelZoom } from './math'
+import { AZIMUTH, ELEVATION, NO_INSETS, shouldRefitOnInsets, clampTarget, framedZoom, isTap, lookPoint, type Insets, keyVector, keyboardScoped, panDelta, pinchZoom, step, wheelZoom } from './math'
 
 export interface CameraRigProps { bounds: Bounds; home: CameraTarget; reducedMotion: boolean; insets?: Insets }
 const DIST = 60, LAMBDA = 9, KEY_SPEED = 14
@@ -26,7 +26,11 @@ export const CameraRig = forwardRef<CameraApi, CameraRigProps>(function CameraRi
     target: () => ({ ...goal.current }),
   }))
 
-  useEffect(() => { set(fit(), true) }, [insets.top, insets.bottom]) // first frame, and again once the HUD is measured
+  const seen = useRef<Insets | null>(null)
+  useEffect(() => { // first frame, and once when the HUD is first measured; later HUD resizes must not reset focus/pan/zoom
+    if (shouldRefitOnInsets(seen.current, insets)) set(fit(), true)
+    seen.current = { top: insets.top, bottom: insets.bottom }
+  }, [insets.top, insets.bottom])
 
   useEffect(() => {
     const el = gl.domElement
