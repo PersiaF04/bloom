@@ -84,3 +84,17 @@ under 300 lines. Original art only.
   Accents stay coin-yellow and warm greens; the one bloom colour comes from the plant spec.
 - Effects are punchy and physical (drop, bounce, dust puff, leaves), not glittery.
 - Copy is plain and confident: "Start focusing", "Plant grown", "Level 4: Sunflower unlocked".
+
+## Lo-fi radio and ambient vibe (Persia, 2026-11-30)
+Two extra contracts; world-canvas and world-screen mount them.
+- **lofi-radio** (`src/audio/lofi/**`, `src/hud/Radio.tsx`): a generative lo-fi player built on the WebAudio
+  engine (src/audio/engine.ts): jazzy 7th/9th chord progressions on a soft electric-piano voice, a lazy boom-bap
+  beat (kick, snare, swung hats), vinyl crackle and gentle tape wobble, 70-85 BPM; three "stations" (Morning,
+  Rainy, Night) with different keys/tempos/textures and a seeded generator so each play differs. HUD control in
+  direction B: play/pause, station name, next, volume; remembered in preferences; silent until a user gesture;
+  ducks under plant/bloom/level SFX; keeps playing during focus. No samples or third-party audio.
+- **ambient-vibe** (`src/world/ambience/**`, `src/audio/ambience.ts`): pollen motes and the odd drifting leaf by
+  day, fireflies at dusk/night (instanced points, cheap), soft distance fog and a subtle glow on lanterns and
+  fireflies, a warm sky gradient keyed to local time; a quiet nature bed (birdsong by day, crickets at night,
+  water lapping) synthesized in WebAudio, under its own toggle. Cosy and grounded: no fairies, sparkles or hearts.
+  Reduced motion: particles freeze or hide, sounds unchanged unless sound is off.
