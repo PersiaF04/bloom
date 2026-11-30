@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ActiveFocus, WorldPlant } from '../contracts'
 import { createTransitionTracker } from './transitions'
-import { BURST_MS, burstAlive, burstOpacity, effectPose, makeBurst, particlePos } from './particles'
+import { BURST_MS, HALO_MS, burstAlive, burstOpacity, effectPose, haloLook, makeBurst, particlePos } from './particles'
 
 const slot = { id: 's', x: 1, z: 2, rotation: 0, week: '2026-11-30' }
 const plant = (id: string, kind: WorldPlant['kind']): WorldPlant => ({ id, kind, slot, at: 0, minutes: 25, task: '', spec: {} as WorldPlant['spec'], growth: { stage: 'mature', scale: 1, progress: 1 } })
@@ -53,5 +53,17 @@ describe('reduced motion', () => {
       expect(effectPose(type, 0.4, true)).toEqual({ scale: [1, 1, 1], y: 0, opacity: 0.4 })
     }
     expect(effectPose('bloom', 0.3, false).scale).not.toEqual([1, 1, 1])
+  })
+})
+describe('new-plant halo', () => {
+  it('marks the new plant for a few seconds, pulsing, then fades out', () => {
+    expect(haloLook(-1, false)).toBeNull(); expect(haloLook(HALO_MS, false)).toBeNull()
+    expect(haloLook(100, false)!.opacity).toBeGreaterThan(0.8)
+    expect(haloLook(HALO_MS - 300, false)!.opacity).toBeLessThan(0.2)
+    expect(new Set([0, 300, 600].map((t) => haloLook(t, false)!.scale)).size).toBe(3)
+  })
+  it('stays still under reduced motion but still shows', () => {
+    for (const t of [0, 300, 600]) expect(haloLook(t, true)).toMatchObject({ scale: 1 })
+    expect(haloLook(1000, true)!.opacity).toBeGreaterThan(0.8)
   })
 })
