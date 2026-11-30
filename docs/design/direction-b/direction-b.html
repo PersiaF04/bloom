@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bloom: your focus garden</title>
+<meta name="description" content="Bloom is a focus timer that keeps score as a garden. Every finished session is a plant you can point to.">
+<meta name="design-concept" content="The page behaves like a cosy farming-game HUD because Bloom turns minutes of focus into something you collect: every counter on screen is counted from real sessions, and every plant is pinned to the session that grew it">
+<meta name="design-signature" content="a fixed isometric island with a numbered pin on every plant, wired to a session log beside it; the timer is a seed tray of three packets (15, 25, 50 min) under the island, like a game's action bar">
+<meta name="design-references" content="linear-2026,pudding-2019,robinhood-2018">
+<meta name="design-assets" content="live three.js r128 (MIT) island rendered from Bloom's plant rules in PersiaF04/bloom#3; stats, log and week grid computed in the page from a 14-session sample garden labelled as a sample; Bloom's real controls (task, 15/25/50 min, Start focusing); Lilita One and Rubik (SIL OFL) from Google Fonts">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Rubik:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ground: oklch(0.4 0.075 170);     /* deep pond green: the game board */
+  --ground-2: oklch(0.34 0.07 172);
+  --panel: oklch(0.97 0.02 120);      /* parchment-free pale leaf */
+  --ink-on-ground: oklch(0.97 0.02 120);
+  --ink-on-ground-2: oklch(0.88 0.04 150);
+  --ink: oklch(0.25 0.04 170);
+  --ink-2: oklch(0.42 0.04 170);
+  --rule: oklch(0.86 0.03 150);
+  --coin: oklch(0.87 0.16 92);        /* accent: sunflower, the one action and the pins */
+  --coin-press: oklch(0.72 0.15 80);
+  --on-coin: oklch(0.24 0.05 70);
+  --focus: oklch(0.92 0.17 105);
+  --r-s: 8px; --r-m: 16px; --r-l: 24px;
+  --ease-out: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --display: 'Lilita One', 'Rubik', system-ui, sans-serif;
+  --text: 'Rubik', system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { background: var(--ground); }
+body { margin: 0; color: var(--ink-on-ground); font: 400 1rem/1.5 var(--text); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 6px; }
+.skip { position: absolute; left: -999px; top: 8px; background: var(--panel); color: var(--ink); padding: 8px 12px; border-radius: var(--r-s); }
+.skip:focus { left: 16px; z-index: 10; }
+
+.hud { display: flex; align-items: center; gap: 12px; padding: 16px 24px; flex-wrap: wrap; }
+.brand { font: 400 1.75rem/1 var(--display); letter-spacing: 0.01em; color: var(--ink-on-ground); text-decoration: none; margin-right: auto; display: flex; align-items: center; gap: 8px; }
+.chip { display: flex; align-items: center; gap: 8px; background: var(--ground-2); border: 2px solid oklch(0.5 0.07 170); border-radius: 999px; padding: 6px 16px 6px 6px; }
+.chip i { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--panel); }
+.chip b { font: 400 1.25rem/1 var(--display); font-variant-numeric: tabular-nums; }
+.chip span { font-size: 0.8125rem; color: var(--ink-on-ground-2); }
+
+.board { display: grid; grid-template-columns: 8fr 4fr; gap: 24px; padding: 0 24px 24px; min-height: calc(100svh - 76px); }
+.field { position: relative; border-radius: var(--r-l); overflow: hidden; background: oklch(0.47 0.075 210); display: flex; flex-direction: column; }
+.field h1 { position: absolute; z-index: 2; left: 24px; top: 20px; margin: 0; max-width: 22rem; font: 400 clamp(1.75rem, 1.2rem + 1.8vw, 2.75rem)/1.02 var(--display); color: #fff; text-shadow: 0 2px 0 oklch(0.35 0.07 205); }
+.stage { position: relative; flex: 1; min-height: 360px; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+.pin { position: absolute; z-index: 2; transform: translate(-50%, -100%); width: 20px; height: 20px; border-radius: 50% 50% 50% 0; rotate: -45deg;
+  background: var(--coin); color: var(--on-coin); border: 2px solid var(--on-coin); display: grid; place-items: center; transition: scale 160ms var(--ease-bounce); }
+.pin span { rotate: 45deg; font: 600 0.625rem/1 var(--text); }
+.pin.wilt { background: oklch(0.8 0.03 80); }
+.pin.on { scale: 1.35; }
+
+/* the seed tray: the timer */
+.tray { position: relative; z-index: 3; margin: 0 16px 16px; background: var(--panel); color: var(--ink); border-radius: var(--r-l); padding: 16px; display: grid; grid-template-columns: 1.3fr auto auto; gap: 16px; align-items: end;
+  box-shadow: 0 5px 0 oklch(0.3 0.06 170); }
+.tray label.t { display: block; font: 600 0.875rem/1.3 var(--text); margin-bottom: 6px; }
+.tray input[type=text] { width: 100%; font: 500 1rem/1.4 var(--text); color: var(--ink); padding: 12px 14px; border: 2px solid var(--rule); border-radius: var(--r-m); background: #fff; }
+.tray input[type=text]:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.packets { display: flex; gap: 8px; border: 0; margin: 0; padding: 0; }
+.packets legend { font: 600 0.875rem/1.3 var(--text); margin-bottom: 6px; padding: 0; }
+.packets label { position: relative; }
+.packets input { position: absolute; opacity: 0; }
+.packets span { display: grid; justify-items: center; width: 72px; padding: 6px 4px 8px; border-radius: 10px 10px 14px 14px; border: 2px solid var(--rule); background: #fff;
+  font: 400 1.125rem/1 var(--display); cursor: pointer; transition: transform 160ms var(--ease-bounce); }
+.packets span small { font: 500 0.75rem/1.2 var(--text); color: var(--ink-2); }
+.packets svg { width: 30px; height: 30px; }
+.packets input:checked + span { border-color: var(--ink); background: oklch(0.93 0.09 120); transform: translateY(-4px) rotate(-2deg); }
+.packets input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
+.go { font: 400 1.625rem/1 var(--display); letter-spacing: 0.01em; color: var(--on-coin); background: var(--coin); border: 3px solid var(--on-coin); border-radius: var(--r-m);
+  padding: 20px 32px; cursor: pointer; box-shadow: 0 4px 0 var(--on-coin); transition: transform 120ms var(--ease-out), box-shadow 120ms; white-space: nowrap; }
+.go:active { transform: translateY(3px) scale(0.98); box-shadow: 0 1px 0 var(--on-coin); }
+@media (hover: hover) and (pointer: fine) { .go:hover { transform: translateY(-2px); box-shadow: 0 6px 0 var(--on-coin); } }
+.tray .running { display: none; grid-column: 1 / -1; align-items: center; gap: 16px; }
+.tray.is-running > :not(.running) { display: none; }
+.tray.is-running .running { display: flex; }
+.clock { font: 400 2.5rem/1 var(--display); font-variant-numeric: tabular-nums; }
+.ghost { font: 500 0.9375rem/1 var(--text); background: #fff; border: 2px solid var(--rule); color: var(--ink); border-radius: 999px; padding: 10px 16px; cursor: pointer; }
+
+/* the log */
+.log { background: var(--panel); color: var(--ink); border-radius: var(--r-l); padding: 20px; display: flex; flex-direction: column; min-height: 0; }
+.log h2 { font: 400 1.5rem/1.1 var(--display); margin: 0; }
+.log .sub { font-size: 0.8125rem; color: var(--ink-2); margin: 4px 0 12px; }
+.log ol { list-style: none; margin: 0; padding: 0; flex: 1; }
+.log .all { margin-top: 12px; font: 500 0.875rem/1.3 var(--text); color: var(--ink); }
+.log li { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center; padding: 8px 6px; border-radius: 10px; border-bottom: 1px solid var(--rule); }
+.log li:hover, .log li:focus-within, .log li.on { background: oklch(0.93 0.07 115); }
+.log .n { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 600 0.75rem/1 var(--text); background: var(--coin); color: var(--on-coin); }
+.log .n.w { background: oklch(0.85 0.03 80); }
+.log .what { font: 500 0.9375rem/1.25 var(--text); }
+.log .when { font-size: 0.8125rem; color: var(--ink-2); display: flex; align-items: center; gap: 6px; }
+.log .when i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.log .min { font: 400 1.125rem/1 var(--display); font-variant-numeric: tabular-nums; text-align: right; }
+.log .min small { display: block; font: 500 0.6875rem/1.2 var(--text); color: var(--ink-2); }
+.log li button { all: unset; display: contents; cursor: pointer; }
+
+/* section: the week */
+.week { padding: 64px 24px 96px; max-width: 76rem; margin: 0 auto; display: grid; grid-template-columns: 4fr 8fr; gap: 48px; align-items: start; }
+.week h2 { font: 400 clamp(2rem, 1.4rem + 2vw, 3rem)/1.02 var(--display); margin: 0 0 16px; }
+.week p { color: var(--ink-on-ground-2); margin: 0 0 12px; max-width: 26rem; }
+table.grid { border-collapse: separate; border-spacing: 6px; width: 100%; }
+.grid th { font: 500 0.8125rem/1.2 var(--text); color: var(--ink-on-ground-2); text-align: left; padding: 0 4px; }
+.grid td { background: var(--ground-2); height: 58px; border-radius: 12px; text-align: center; vertical-align: middle; }
+.grid td.has { background: oklch(0.52 0.09 160); }
+.grid td svg { width: 22px; height: 22px; margin: 0 1px; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+footer { padding: 24px; font-size: 0.875rem; color: var(--ink-on-ground-2); border-top: 2px solid var(--ground-2); }
+
+@media (max-width: 900px) {
+  .board { grid-template-columns: 1fr; padding: 0 12px 12px; }
+  .hud { padding: 12px; gap: 8px; }
+  .chip { padding: 4px 12px 4px 4px; } .chip i { width: 22px; height: 22px; } .chip b { font-size: 1rem; }
+  .brand { width: 100%; }
+  .stage { min-height: 300px; }
+  .field h1 { position: static; padding: 16px 16px 0; font-size: 1.75rem; }
+  .tray { grid-template-columns: 1fr; margin: 0 8px 8px; }
+  .go { width: 100%; }
+  .packets span { width: auto; flex: 1; } .packets label { flex: 1; }
+  .week { grid-template-columns: minmax(0, 1fr); padding: 48px 12px 64px; gap: 24px; }
+  table.grid { border-spacing: 3px; table-layout: fixed; } .grid th { font-size: 0.6875rem; padding: 0; } .grid td svg { width: 12px; height: 12px; }
+  .grid td { height: 44px; } .grid td svg { width: 16px; height: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 1ms !important; animation: none !important; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#tray">Skip to the timer</a>
+<header class="hud">
+  <a class="brand" href="#h1"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="14" fill="#ffd23f" stroke="#3b2f10" stroke-width="2"/><path d="M15 23v-9" stroke="#2f6b3a" stroke-width="3" stroke-linecap="round"/><path d="M15 15c0-5-4-7-8-6 0 4 3 7 8 6Z" fill="#3d8b3d"/><path d="M15 13c0-5 4-7 8-6 0 4-3 7-8 6Z" fill="#5aa043"/></svg>Bloom</a>
+  <div class="chip"><i aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 15V7" stroke="#3d8b3d" stroke-width="2.5" stroke-linecap="round"/><circle cx="8" cy="5" r="4" fill="#e8643a"/></svg></i><b id="s-plants">0</b><span>plants</span></div>
+  <div class="chip"><i aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="#1f5a52" stroke-width="2"/><path d="M8 4.5V8l2.5 1.5" stroke="#1f5a52" stroke-width="2" fill="none" stroke-linecap="round"/></svg></i><b id="s-time">0</b><span>focused</span></div>
+  <div class="chip"><i aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 1c1 3 4 4 4 8a4 4 0 0 1-8 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 0-7Z" fill="#e8643a"/></svg></i><b id="s-streak">0</b><span>day streak</span></div>
+</header>
+<main>
+  <div class="board">
+    <section class="field" aria-labelledby="h1">
+      <h1 id="h1">Focus for 25 minutes. Plant something.</h1>
+      <div class="stage" id="stage">
+        <canvas id="island" tabindex="0" aria-label="Your island, a sample garden. Each plant has a numbered pin matching the session log. Drag or use the arrow keys to turn it."></canvas>
+        <div id="pins" aria-hidden="true"></div>
+      </div>
+      <form class="tray" id="tray">
+        <div>
+          <label class="t" for="task">Next plant: what will you focus on?</label>
+          <input id="task" type="text" autocomplete="off" value="Lit review: discussion section">
+        </div>
+        <fieldset class="packets">
+          <legend>Seed</legend>
+          <label><input type="radio" name="len" value="15"><span><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M15 28V14" stroke="#3d8b3d" stroke-width="3" stroke-linecap="round"/><circle cx="15" cy="11" r="6" fill="#f2c84b"/><circle cx="15" cy="11" r="2.5" fill="#fff1c2"/></svg>15 min<small>flower</small></span></label>
+          <label><input type="radio" name="len" value="25" checked><span><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="10" cy="19" r="8" fill="#5aa043"/><circle cx="19" cy="17" r="9" fill="#3d8b3d"/><circle cx="18" cy="13" r="2.5" fill="#e8643a"/></svg>25 min<small>bush</small></span></label>
+          <label><input type="radio" name="len" value="50"><span><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="13" y="20" width="4" height="9" rx="2" fill="#7a5536"/><path d="M15 2 26 22H4Z" fill="#2f6f55"/></svg>50 min<small>tree</small></span></label>
+        </fieldset>
+        <button class="go" type="submit">Start focusing</button>
+        <div class="running" role="status" aria-live="polite">
+          <div class="clock" id="clock">25:00</div>
+          <div style="flex:1"><b id="doing">Lit review</b><br><span style="color:var(--ink-2);font-size:.875rem">Growing a plant. Keep this tab open.</span></div>
+          <button class="ghost" type="button" id="finish">Finish now (preview)</button>
+          <button class="ghost" type="button" id="giveup">Give up</button>
+        </div>
+      </form>
+    </section>
+    <aside class="log" aria-labelledby="logh">
+      <h2 id="logh">Session log</h2>
+      <p class="sub">Sample garden. Your own sessions replace it after your first plant.</p>
+      <ol id="log"></ol>
+      <a class="all" href="#weekh">See your whole week</a>
+    </aside>
+  </div>
+
+  <section class="week" aria-labelledby="weekh">
+    <div>
+      <h2 id="weekh">Your week, as a garden bed.</h2>
+      <p>Each square is a part of a day. A plant appears where you finished a session; its colour is the time you started.</p>
+      <p>Counts come from the sessions in your browser, never estimates.</p>
+    </div>
+    <table class="grid" id="grid"><caption class="vh">Sessions finished by day and time of day, sample week of 22 to 28 November 2026</caption></table>
+  </section>
+</main>
+<footer>Direction B, garden HUD. Island drawn live with three.js (MIT). The garden shown is a sample.</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="island.js"></script>
+<script>
+(function () {
+  var S = BloomIsland.SAMPLE.slice();
+  var col = function (h) { return '#' + BloomIsland.hourPalette(h).bloom.toString(16).padStart(6, '0'); };
+  var fmt = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  var canvas = document.getElementById('island'), pins = document.getElementById('pins');
+  var wide = window.innerWidth > 900;
+  var api = BloomIsland.create(canvas, { camera: 'ortho', zoom: wide ? 1.45 : 1.3, distance: 12, height: 10, target: [0, -0.3, 0], azimuth: 0.8,
+    autoRotate: false, hour: 15, water: 0x24697a, onFrame: place });
+
+  function stats() {
+    var done = S.filter(function (s) { return s.done; });
+    var min = done.reduce(function (a, s) { return a + s.minutes; }, 0);
+    document.getElementById('s-plants').textContent = done.length;
+    document.getElementById('s-time').textContent = Math.floor(min / 60) + ' h ' + (min % 60) + ' min';
+    var days = Array.from(new Set(done.map(function (s) { return s.date; }))).sort();
+    var streak = 1;
+    for (var i = days.length - 1; i > 0; i--) { if ((new Date(days[i]) - new Date(days[i - 1])) / 864e5 === 1) streak++; else break; }
+    document.getElementById('s-streak').textContent = streak;
+  }
+  function row(s, i) {
+    var li = document.createElement('li'); li.dataset.i = i;
+    li.innerHTML = '<span class="n' + (s.done ? '' : ' w') + '">' + (i + 1) + '</span><span><span class="what"></span><span class="when"><i style="background:' + col(s.hour) + '"></i>' +
+      fmt.format(new Date(s.date + 'T12:00')) + ', ' + String(s.hour).padStart(2, '0') + ':00' + (s.done ? '' : ' · gave up') + '</span></span><span class="min">' + s.minutes + '<small>min</small></span>';
+    li.querySelector('.what').textContent = s.task;
+    li.addEventListener('mouseenter', function () { hi(i); }); li.addEventListener('mouseleave', function () { hi(-1); });
+    return li;
+  }
+  var log = document.getElementById('log');
+  function renderLog() { log.innerHTML = ''; S.slice().map(function (s, i) { return [s, i]; }).reverse().slice(0, 9).forEach(function (p) { log.appendChild(row(p[0], p[1])); }); }
+  var pinEls = [];
+  function renderPins() {
+    pins.innerHTML = ''; pinEls = S.map(function (s, i) { var d = document.createElement('div'); d.className = 'pin' + (s.done ? '' : ' wilt'); d.innerHTML = '<span>' + (i + 1) + '</span>'; pins.appendChild(d); return d; });
+  }
+  function place(a) { pinEls.forEach(function (el, i) { var p = a.project(i); if (p) { el.style.left = p.x + 'px'; el.style.top = (p.y - 4) + 'px'; } }); }
+  function hi(i) { pinEls.forEach(function (el, k) { el.classList.toggle('on', k === i); }); }
+  stats(); renderLog(); if (api) renderPins();
+
+  // week grid
+  var days = ['2026-11-22', '2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-11-28'];
+  var slots = [['Morning', 5, 11], ['Afternoon', 11, 17], ['Evening', 17, 22], ['Night', 22, 29]];
+  var dayFmt = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric' });
+  var t = document.getElementById('grid');
+  var html = '<thead><tr><td style="background:none"></td>' + days.map(function (d) { return '<th scope="col">' + dayFmt.format(new Date(d + 'T12:00')) + '</th>'; }).join('') + '</tr></thead><tbody>';
+  slots.forEach(function (sl) {
+    html += '<tr><th scope="row">' + sl[0] + '</th>';
+    days.forEach(function (d) {
+      var hits = S.filter(function (s) { var h = s.hour < 5 ? s.hour + 24 : s.hour; return s.date === d && s.done && h >= sl[1] && h < sl[2]; });
+      html += '<td' + (hits.length ? ' class="has"' : '') + '>' + (hits.length ? hits.map(function (s) { return '<svg viewBox="0 0 20 20" role="img" aria-label="' + s.minutes + ' minute session"><circle cx="10" cy="10" r="8" fill="' + col(s.hour) + '" stroke="#1f3b33" stroke-width="2"/></svg>'; }).join('') : '<span class="vh">none</span>') + '</td>';
+    });
+    html += '</tr>';
+  });
+  t.insertAdjacentHTML('beforeend', html + '</tbody>');
+
+  // timer
+  var tray = document.getElementById('tray'), clock = document.getElementById('clock'), timer, left, len;
+  tray.addEventListener('submit', function (e) {
+    e.preventDefault(); len = +tray.len.value; left = len * 60;
+    document.getElementById('doing').textContent = tray.task.value || 'Focus session';
+    tray.classList.add('is-running'); draw();
+    timer = setInterval(function () { left--; draw(); if (left <= 0) done(true); }, 1000);
+    document.getElementById('finish').focus();
+  });
+  function draw() { clock.textContent = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0'); }
+  function done(ok) {
+    clearInterval(timer); tray.classList.remove('is-running');
+    var s = { date: '2026-11-30', hour: new Date().getHours(), minutes: len, task: tray.task.value || 'Focus session', done: ok };
+    S.push(s); if (api) { api.addPlant(s); renderPins(); }
+    stats(); renderLog(); tray.querySelector('.go').focus();
+  }
+  document.getElementById('finish').addEventListener('click', function () { done(true); });
+  document.getElementById('giveup').addEventListener('click', function () { if (confirm('Give up this session? Its plant will wilt.')) done(false); });
+})();
+</script>
+</body>
+</html>
