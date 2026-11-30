@@ -82,10 +82,11 @@ describe('theme tokens', () => {
       '"Lilita One"', '"Rubik"', '--color-*: initial', 'prefers-reduced-motion: reduce', ':focus-visible']) expect(css).toContain(t)
     for (const t of ['Satisfy', 'Playfair', 'Lora', 'Fraunces', 'Inter', '#f7f3e8']) expect(css).not.toContain(t)
   })
-  it('loads Lilita One and Rubik in index.html', () => {
-    const html = readFileSync('index.html', 'utf8')
-    expect(html).toContain('family=Lilita+One')
-    expect(html).toContain('family=Rubik')
+  it('self-hosts Lilita One and Rubik (offline) via @font-face and a preload', () => {
+    const css = readFileSync('src/styles.css', 'utf8')
+    expect(css).toContain('font-family: "Lilita One"')
+    expect(css).toContain('url("/fonts/rubik-400.ttf")')
+    expect(readFileSync('index.html', 'utf8')).toContain('/fonts/rubik-400.ttf')
   })
 })
 
