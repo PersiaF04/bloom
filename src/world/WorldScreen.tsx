@@ -55,7 +55,7 @@ function Screen({ debug = false, viewport, share, remount, ...opts }: WorldScree
             {model.sample && <p role="note" className="ws-sample">{SAMPLE_LABEL}</p>}
             <div className="ws-stage">{viewport ? viewport(shown) : <GardenViewport sessions={shown} world={model} selection={selection} onReady={(h) => { s.handle.current = h }} />}</div>
             <div className="ws-replay"><ReplayBar replay={replay} disabled={model.active !== null} /></div>
-            <div className="ws-tray"><FocusScreen embedded debug={debug} state={timerOf(model)} spec={TRAY_SPEC} durationMs={model.active?.durationMs}
+            <div className="ws-tray" data-active={model.active ? '' : undefined}><FocusScreen embedded debug={debug} state={timerOf(model)} spec={TRAY_SPEC} durationMs={model.active?.durationMs}
               onStart={s.start} onCancel={s.giveUp} onTaskChange={(t) => { task.current = t }} /></div>
           </section>
           <aside className="ws-side">
