@@ -5,7 +5,8 @@ import type { Placement, Plant3DSpec } from '../wave2/contracts'
 import { buildInstances, type Group, type Shape } from './instances'
 import type { PlantFrame } from './usePlantMotion'
 
-export type FrameRef = { current: ReadonlyMap<string, PlantFrame> | null } // motion frames: a ref, never React state
+export type Frame = PlantFrame & { drop?: number } // drop: explicit fall height; omitted = derived from undersize
+export type FrameRef = { current: ReadonlyMap<string, Frame> | null } // motion frames: a ref, never React state
 export interface OwnedGroup extends Group { owners: Placement[] } // + the placement owning each instance, same grouping as buildInstances
 export function ownedGroups(plants: Plant3DSpec[], placements: Placement[], wilted?: ReadonlySet<string>): OwnedGroup[] {
   const at = new Map(placements.map((p) => [p.sessionId, p])), out = new Map<string, OwnedGroup>()
@@ -20,17 +21,20 @@ export function ownedGroups(plants: Plant3DSpec[], placements: Placement[], wilt
 }
 const tmp = new Matrix4(), mat = new Matrix4()
 /** Plant transform about its ground point: falls from 1.6 up while undersized, squash/stretch scale, then sway. */
-export function motionMatrix(bx: number, bz: number, f: PlantFrame, out = new Matrix4()): Matrix4 {
+export function motionMatrix(bx: number, bz: number, f: Frame, out = new Matrix4()): Matrix4 {
   return out.makeTranslation(-bx, 0, -bz).premultiply(tmp.makeScale(...f.scale)).premultiply(tmp.makeRotationZ(f.sway))
-    .premultiply(tmp.makeTranslation(bx, Math.max(0, 1 - f.scale[1]) * 1.6, bz))
+    .premultiply(tmp.makeTranslation(bx, f.drop ?? Math.max(0, 1 - f.scale[1]) * 1.6, bz))
 }
 
 const GEOMETRY: Record<Shape, ReactElement> = {
   cylinder: <cylinderGeometry args={[0.5, 0.7, 1, 6]} />,
   blob: <icosahedronGeometry args={[0.5, 1]} />,
 }
+/** The session owning a picked instance (raycast instanceId), or null. */
+export const pickOwner = (g: OwnedGroup, instanceId?: number): string | null => (instanceId === undefined ? null : g.owners[instanceId]?.sessionId ?? null)
+export type PickFn = (sessionId: string) => void
 const dummy = new Object3D(), tint = new Color()
-function GroupMesh({ group, frames }: { group: OwnedGroup; frames?: FrameRef }) {
+function GroupMesh({ group, frames, onPick }: { group: OwnedGroup; frames?: FrameRef; onPick?: PickFn }) {
   const ref = useRef<InstancedMesh>(null), base = useRef<Matrix4[]>([]), applied = useRef<unknown>(null)
   useFrame(() => { // base transform x latest sway/grow frame, only when either changed
     const m = ref.current, f = frames?.current
@@ -55,7 +59,8 @@ function GroupMesh({ group, frames }: { group: OwnedGroup; frames?: FrameRef }) 
     if (m.instanceColor) m.instanceColor.needsUpdate = true
   }, [group])
   return (
-    <instancedMesh key={group.instances.length /* new capacity => fresh buffer */} ref={ref} args={[undefined, undefined, group.instances.length]} castShadow>
+    <instancedMesh key={group.instances.length /* new capacity => fresh buffer */} ref={ref} args={[undefined, undefined, group.instances.length]} castShadow
+      onClick={onPick && ((e) => { const id = pickOwner(group, e.instanceId); if (id) { e.stopPropagation(); onPick(id) } })}>
       {GEOMETRY[group.shape]}
       <meshStandardMaterial flatShading roughness={0.9} />
     </instancedMesh>
@@ -63,7 +68,7 @@ function GroupMesh({ group, frames }: { group: OwnedGroup; frames?: FrameRef }) 
 }
 
 /** One InstancedMesh per species/part: draw calls scale with species, not with sessions. */
-export function InstancedPlants({ plants, placements, wilted, frames }: { plants: Plant3DSpec[]; placements: Placement[]; wilted?: ReadonlySet<string>; frames?: FrameRef }) {
+export function InstancedPlants({ plants, placements, wilted, frames, onPick }: { plants: Plant3DSpec[]; placements: Placement[]; wilted?: ReadonlySet<string>; frames?: FrameRef; onPick?: PickFn }) {
   const groups = useMemo(() => ownedGroups(plants, placements, wilted), [plants, placements, wilted])
-  return <group>{groups.map((g) => <GroupMesh key={g.key} group={g} frames={frames} />)}</group>
+  return <group>{groups.map((g) => <GroupMesh key={g.key} group={g} frames={frames} onPick={onPick} />)}</group>
 }
