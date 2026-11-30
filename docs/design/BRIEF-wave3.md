@@ -1,7 +1,7 @@
 # Bloom wave 3: a 3D garden world you build by focusing (product-grade)
 
 Repo: PersiaF04/bloom (public, React 19 + Vite + R3F/drei, Tailwind v4 tokens, Vitest, Playwright). Live:
-https://bloom-focus.vercel.app. Read DESIGN.md (direction B: cosy garden-game HUD, Lilita One + Rubik, pond-green
+https://bloom-focus-pink.vercel.app. Read DESIGN.md (direction B: cosy garden-game HUD, Lilita One + Rubik, pond-green
 ground, coin-yellow), docs/design/direction-b/, docs/contracts.md and docs/architecture/ first. Wave 2 already ships:
 plant3dSpec + stable placement (src/garden3d/spec.ts, placement.ts), instanced chunky plants, grow/sway motion, coin
 pins, IslandScene + Garden3D, 2D/3D policy, GardenViewport, StatsBar, SessionLog, WeekGrid, abandoned-attempt store,
