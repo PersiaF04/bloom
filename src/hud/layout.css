@@ -1,0 +1,35 @@
+/* GardenBoard: a game HUD, not a dashboard. The island dominates; the log sits beside it. */
+.gb { --color-ink-2: oklch(0.42 0.04 170); color: var(--color-ink-on-ground); }
+.gb-top { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; padding: 1rem 1.5rem; }
+.gb-brand { margin-right: auto; display: flex; align-items: center; gap: .5rem; font: 400 1.75rem/1 var(--font-display); }
+.gb-top .hud-stats dl { display: flex; flex-wrap: wrap; gap: .5rem; }
+.gb-top .hud-stats dl > div { display: flex; flex-direction: row-reverse; align-items: baseline; gap: .5rem; padding: .375rem 1rem; border-radius: 999px; background: var(--color-ground-2); border: 2px solid oklch(0.5 0.07 170); }
+.gb-top .hud-stats dd { font: 400 1.25rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.gb-top .hud-stats dt { font-size: .8125rem; color: oklch(0.88 0.04 150); }
+.gb-top .hud-note { display: none; } /* the log and week grid carry the sample label */
+.gb-board { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: 1.5rem; padding: 0 1.5rem 1.5rem; min-height: calc(100svh - 5rem); }
+.gb-field { position: relative; display: flex; flex-direction: column; border-radius: var(--radius-l); overflow: hidden; background: oklch(0.47 0.075 210); }
+.gb-field h1 { position: absolute; z-index: 2; left: 1.5rem; top: 1.25rem; max-width: 22rem; margin: 0; font: 400 clamp(1.75rem, 1.2rem + 1.8vw, 2.75rem)/1.02 var(--font-display); color: var(--color-white); text-shadow: 0 2px 0 oklch(0.35 0.07 205); pointer-events: none; }
+.gb-stage { position: relative; flex: 1; min-height: 360px; display: flex; flex-direction: column; padding: 1rem; }
+.gb-stage > section { flex: 1; }
+.gb-stage > section > div:has(canvas) { position: relative; flex: 1; min-height: 320px; }
+.gb-stage > section > div:has(canvas) > div { position: absolute !important; inset: 0; }
+.gb-stage .gv-toggle { align-self: flex-end; position: relative; z-index: 3; }
+.gb-tray { position: relative; z-index: 3; margin: 0 1rem 1rem; }
+.gb-log { display: flex; flex-direction: column; min-height: 0; padding: 1.25rem; border-radius: var(--radius-l); background: var(--color-panel); color: var(--color-ink); box-shadow: 0 5px 0 oklch(0.3 0.06 170); }
+.gb-log h2 { margin: 0 0 .5rem; font: 400 1.5rem/1.1 var(--font-display); }
+.gb-log .hud-log li button { background: var(--color-white); border-color: var(--color-rule); font-family: var(--font-sans); color: var(--color-ink); }
+.gb-log .hud-log li button[aria-pressed='true'] { background: oklch(0.93 0.07 115); border-color: var(--color-ink); }
+.gb-log .hud-log li button:focus-visible { outline-color: var(--color-ink); }
+.gb-log .hud-log li strong { font: 400 1.125rem/1 var(--font-display); }
+.gb .hud-pin { background: var(--color-coin); color: var(--color-on-coin); border: 2px solid var(--color-on-coin); }
+@media (max-width: 900px) {
+  .gb-top { padding: .75rem; gap: .5rem; }
+  .gb-brand { width: 100%; }
+  .gb-log h2 { display: none; } /* the log's own toggle names it */
+  .gb-board { grid-template-columns: minmax(0, 1fr); padding: 0 .75rem 7rem; gap: 1rem; min-height: 0; }
+  .gb-field { overflow: visible; }
+  .gb-field h1 { position: static; padding: 1rem 1rem 0; font-size: 1.75rem; }
+  .gb-stage { min-height: 300px; }
+  .gb-tray { position: sticky; bottom: 0; margin: 0; padding: .5rem; border-radius: var(--radius-l); background: oklch(0.47 0.075 210); }
+}
