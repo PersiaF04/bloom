@@ -1,0 +1,62 @@
+import { describe, expect, it, vi } from 'vitest'
+import { render, screen, fireEvent } from '@testing-library/react'
+import { FocusScreen } from './FocusScreen'
+import type { PlantSpec, TimerState } from '../contracts'
+
+const spec: PlantSpec = { seed: 1, minutes: 25, stems: 2, hue: 200, petals: 5, height: 80 }
+const idle: TimerState = { status: 'idle', minutes: 25, startedAt: null, elapsed: 0 }
+const running: TimerState = { status: 'running', minutes: 25, startedAt: 0, elapsed: 750000 }
+
+function setup(state = idle, extra = {}) {
+  const onStart = vi.fn(), onCancel = vi.fn()
+  render(<FocusScreen state={state} onStart={onStart} onCancel={onCancel} spec={spec} {...extra} />)
+  return { onStart, onCancel }
+}
+const giveUp = () => fireEvent.click(screen.getByRole('button', { name: 'Give up' }))
+const confirmGiveUp = () => fireEvent.click(screen.getByRole('button', { name: 'Yes, give up', hidden: true }))
+
+describe('FocusScreen', () => {
+  it('defaults to 25 and starts with the picked length', () => {
+    const { onStart } = setup()
+    expect(screen.getByLabelText('25 min')).toBeChecked()
+    expect(screen.queryByLabelText(/^1 min/)).toBeNull()
+    fireEvent.click(screen.getByLabelText('50 min'))
+    fireEvent.click(screen.getByRole('button', { name: 'Start focusing' }))
+    expect(onStart).toHaveBeenCalledWith(50)
+  })
+  it('offers a 1-minute option only in debug', () => {
+    setup(idle, { debug: true })
+    expect(screen.getByLabelText(/^1 min \(debug\)/)).toBeInTheDocument()
+  })
+  it('shows accessible progress and the injected garden', () => {
+    setup(running, { garden: <p>sample garden</p> })
+    expect(screen.getByRole('status')).toHaveTextContent('12:30 left')
+    expect(screen.getByTestId('ring')).toHaveAttribute('stroke-dashoffset')
+    expect(screen.getByText('sample garden')).toBeInTheDocument()
+  })
+  it('give up opens a focused dialog; keep going resumes, confirm cancels', () => {
+    const { onCancel } = setup(running)
+    const dlg = document.querySelector('dialog')!
+    giveUp()
+    expect(dlg).toHaveAttribute('open')
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Keep going', hidden: true }))
+    fireEvent.click(screen.getByRole('button', { name: 'Keep going', hidden: true }))
+    expect(dlg).not.toHaveAttribute('open')
+    expect(onCancel).not.toHaveBeenCalled()
+    giveUp()
+    confirmGiveUp()
+    expect(onCancel).toHaveBeenCalledTimes(1)
+  })
+  it('shows terminal feedback for done and wilted', () => {
+    const { unmount } = render(<FocusScreen state={{ ...idle, status: 'done' }} onStart={vi.fn()} onCancel={vi.fn()} spec={spec} />)
+    expect(screen.getByRole('status')).toHaveTextContent('Well done')
+    unmount()
+    const props = { onStart: vi.fn(), onCancel: vi.fn(), spec }
+    const { rerender } = render(<FocusScreen state={running} {...props} />)
+    giveUp()
+    confirmGiveUp()
+    rerender(<FocusScreen state={idle} {...props} />)
+    expect(screen.getByRole('status')).toHaveTextContent('wilted')
+    expect(document.querySelector('[data-stage="wilted"]')).not.toBeNull()
+  })
+})
