@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { FocusScreen } from '../focus/FocusScreen'
 import { GardenViewport } from '../garden/GardenViewport'
 import { useGardenMode } from '../garden3d/useGardenMode'
@@ -45,6 +45,26 @@ function PlantList({ world }: { world: WorldSession }) {
   )
 }
 
+/** Px of the world canvas covered by the HUD: top bar, headline and 2D/3D toggle above; the seed tray's overlap below. */
+export function hudInsets(root: HTMLElement): { top: number; bottom: number } {
+  const world = root.querySelector('.ws-world')?.getBoundingClientRect(), tray = root.querySelector('.ws-tray')?.getBoundingClientRect()
+  if (!world) return { top: 0, bottom: 0 }
+  const above = [...root.querySelectorAll('.ws-top, .ws-title, .gv-toggle')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 1 && r.height > 1)
+  const top = Math.max(0, ...above.map((r) => r.bottom - world.top + 12)) // 12px breathing room under the headline
+  return { top: Math.round(top), bottom: Math.round(tray ? Math.max(0, world.bottom - tray.top) : 0) }
+}
+function useHudInsets() {
+  const ref = useRef<HTMLDivElement>(null), [insets, setInsets] = useState({ top: 0, bottom: 0 })
+  useLayoutEffect(() => {
+    const el = ref.current; if (!el) return
+    const measure = () => setInsets((o) => { const n = hudInsets(el); return n.top === o.top && n.bottom === o.bottom ? o : n })
+    measure(); const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
+    ro?.observe(el); el.querySelectorAll('.ws-top, .ws-title, .ws-tray').forEach((e) => ro?.observe(e))
+    return () => ro?.disconnect()
+  }, [])
+  return [ref, insets] as const
+}
+
 /** Full-viewport 3D island with a DOM game HUD over it: stat chips on top, the seed tray at the bottom. */
 export function WorldScreen({ world, debug = false, nav, onTaskChange }: WorldScreenProps) {
   const { model, state } = world
@@ -52,15 +72,16 @@ export function WorldScreen({ world, debug = false, nav, onTaskChange }: WorldSc
   const onStart = ((minutes: number) => world.start(minutes)) as TimerProps['onStart']
   const up = world.levelUp
   const listed = useGardenMode().mode === '2d' // the 2D garden already lists its plants
+  const [root, insets] = useHudInsets()
   useEffect(() => { // after the bloom, glide back so the new plant is seen on the whole island
     if (state.status !== 'done') return
     const t = setTimeout(() => world.handle.current?.home(), 1800)
     return () => clearTimeout(t)
   }, [state.status, world.handle])
   return (
-    <div className="ws" data-testid="world-screen" data-status={state.status}>
+    <div ref={root} className="ws" data-testid="world-screen" data-status={state.status}>
       <div className="ws-world">
-        <GardenViewport world={model} selection={world.selection} sessions={world.sessions}
+        <GardenViewport world={model} selection={world.selection} sessions={world.sessions} insets={insets}
           onReady={(h) => { world.handle.current = h }} />
       </div>
       <header className="ws-top">

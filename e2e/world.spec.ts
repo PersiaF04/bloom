@@ -55,4 +55,32 @@ test.describe('3D world on /', () => {
     await ready(page)
     await expect(stats).toContainText('1 plant')
   })
+
+  for (const [name, viewport] of [['desktop', { width: 1440, height: 900 }], ['mobile', { width: 390, height: 844 }]] as const) {
+    test(`keeps the island clear of the headline and top bar on ${name} after a session`, async ({ page }, info) => {
+      await page.setViewportSize(viewport)
+      await page.goto('/?debug=1')
+      await ready(page)
+      await page.getByRole('radio', { name: /^1 min/ }).check()
+      await page.getByRole('button', { name: 'Start focusing' }).click()
+      await expect(page.getByTestId('world-screen')).toHaveAttribute('data-status', 'done', { timeout: 15_000 })
+      await page.waitForTimeout(3500) // the camera glides home after the bloom
+      await page.screenshot({ path: info.outputPath(`${name}.png`) })
+      // The band the HUD covers: from the top of the page to the bottom of the headline (or toggle on mobile).
+      const bottoms = await page.locator('.ws-top, .ws-title, .gv-toggle').evaluateAll((els) =>
+        els.map((e) => e.getBoundingClientRect()).filter((r) => r.width > 1 && r.height > 1).map((r) => r.bottom))
+      await page.addStyleTag({ content: '.ws-top, .ws-title, .gv-toggle, .ws-world::before { visibility: hidden !important }' })
+      const png = [...(await page.screenshot({ clip: { x: 0, y: 0, width: viewport.width, height: Math.max(...bottoms) } }))]
+      const green = await page.evaluate(async (bytes) => {
+        const bmp = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: 'image/png' }))
+        const c = new OffscreenCanvas(bmp.width, bmp.height), ctx = c.getContext('2d')!
+        ctx.drawImage(bmp, 0, 0)
+        const d = ctx.getImageData(0, 0, bmp.width, bmp.height).data
+        let n = 0
+        for (let i = 0; i < d.length; i += 4) if (d[i + 1] > d[i] + 20 && d[i + 1] > d[i + 2] + 20) n++
+        return n / (d.length / 4)
+      }, png)
+      expect(green, 'share of island grass under the HUD').toBeLessThan(0.01)
+    })
+  }
 })

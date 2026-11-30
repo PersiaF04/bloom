@@ -52,4 +52,5 @@
   .ws-tray .packet { flex: 1; min-width: 0; }
   .ws-tray .go { width: 100%; max-width: none; padding: 14px; }
 }
+.ws-world:has([data-ready='true'])::before { content: none; } /* never shows through the water once drawn */
 .ws-world::before { content: 'Growing your island…'; position: absolute; inset: 0; display: grid; place-items: center; font: 400 1.5rem var(--font-display); opacity: .8; }

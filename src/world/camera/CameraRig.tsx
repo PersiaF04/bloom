@@ -1,31 +1,32 @@
 import { forwardRef, useImperativeHandle, useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import type { Bounds, CameraApi, CameraTarget } from '../contracts'
-import { AZIMUTH, ELEVATION, clampTarget, fitZoom, isTap, keyVector, keyboardScoped, panDelta, pinchZoom, step, wheelZoom } from './math'
+import { AZIMUTH, ELEVATION, NO_INSETS, clampTarget, framedZoom, isTap, lookPoint, type Insets, keyVector, keyboardScoped, panDelta, pinchZoom, step, wheelZoom } from './math'
 
-export interface CameraRigProps { bounds: Bounds; home: CameraTarget; reducedMotion: boolean }
+export interface CameraRigProps { bounds: Bounds; home: CameraTarget; reducedMotion: boolean; insets?: Insets }
 const DIST = 60, LAMBDA = 9, KEY_SPEED = 14
 
 /** Angled orthographic rig: damped, bounded pan + zoom; imperative home/focus. */
-export const CameraRig = forwardRef<CameraApi, CameraRigProps>(function CameraRig({ bounds, home, reducedMotion }, ref) {
+export const CameraRig = forwardRef<CameraApi, CameraRigProps>(function CameraRig({ bounds, home, reducedMotion, insets = NO_INSETS }, ref) {
   const { camera, gl, size } = useThree()
   const goal = useRef<CameraTarget>(home)
   const cur = useRef<CameraTarget>(home)
   const held = useRef(new Set<string>())
-  const props = useRef({ bounds, home, reducedMotion, size })
-  props.current = { bounds, home, reducedMotion, size }
+  const props = useRef({ bounds, home, reducedMotion, size, insets })
+  props.current = { bounds, home, reducedMotion, size, insets }
+  const fit = () => { const p = props.current; return { ...p.home, zoom: framedZoom(p.bounds, p.size.width, p.size.height, p.home, p.insets) } }
 
   const set = (t: CameraTarget, snap = false) => {
     goal.current = clampTarget(t, props.current.bounds)
     if (snap || props.current.reducedMotion) cur.current = { ...goal.current }
   }
   useImperativeHandle(ref, () => ({
-    home: () => set({ ...props.current.home, zoom: fitZoom(props.current.bounds, props.current.size.width, props.current.size.height, props.current.home) }),
+    home: () => set(fit()),
     focus: (x, z, zoom) => set({ x, z, zoom: zoom ?? goal.current.zoom }),
     target: () => ({ ...goal.current }),
   }))
 
-  useEffect(() => { set({ ...home, zoom: fitZoom(bounds, size.width, size.height, home) }, true) }, [])
+  useEffect(() => { set(fit(), true) }, [insets.top, insets.bottom]) // first frame, and again once the HUD is measured
 
   useEffect(() => {
     const el = gl.domElement
@@ -67,9 +68,10 @@ export const CameraRig = forwardRef<CameraApi, CameraRigProps>(function CameraRi
     if (v) set({ ...goal.current, x: goal.current.x + (v.x * KEY_SPEED * dt * 20) / goal.current.zoom, z: goal.current.z + (v.z * KEY_SPEED * dt * 20) / goal.current.zoom })
     const c = (cur.current = step(cur.current, goal.current, dt, props.current.reducedMotion, LAMBDA))
     const r = DIST * Math.cos(ELEVATION)
-    camera.position.set(c.x + r * Math.sin(AZIMUTH), DIST * Math.sin(ELEVATION), c.z + r * Math.cos(AZIMUTH))
+    const l = lookPoint(c, props.current.insets)
+    camera.position.set(l.x + r * Math.sin(AZIMUTH), DIST * Math.sin(ELEVATION), l.z + r * Math.cos(AZIMUTH))
     camera.zoom = c.zoom
-    camera.lookAt(c.x, 0, c.z)
+    camera.lookAt(l.x, 0, l.z)
     camera.updateProjectionMatrix()
   })
   return null

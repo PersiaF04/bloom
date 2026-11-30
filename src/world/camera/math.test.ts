@@ -1,7 +1,7 @@
 import { OrthographicCamera, Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
 import { ZOOM_MAX, ZOOM_MIN, clampTarget, clampZoom, damp, step, fitZoom, isTap, keyVector, keyboardScoped, panDelta, pinchZoom, wheelZoom } from './math'
-import { AZIMUTH, ELEVATION } from './math'
+import { AZIMUTH, ELEVATION, framedZoom, lookPoint } from './math'
 import { layoutWorld } from '../layout'
 
 /** Projects the plot's corners through a real three.js camera posed like CameraRig; returns the largest |NDC|. */
@@ -39,6 +39,20 @@ describe('camera math', () => {
     }
     const mid = [(many.bounds.minX + many.bounds.maxX) / 2, (many.bounds.minZ + many.bounds.maxZ) / 2]
     expect([many.home.x, many.home.z]).not.toEqual(mid) // the off-centre case the old centred fit cropped
+  })
+  it('frames the island in the free band between the headline and the tray, centred there', () => {
+    const l = layoutWorld([{ id: 'a', at: 0, kind: 'session' }], undefined, 0)
+    for (const [w, h, top, bottom] of [[1440, 900, 200, 40], [390, 844, 180, 60]]) {
+      const insets = { top, bottom }, zoom = framedZoom(l.bounds, w, h, l.home, insets), at = lookPoint({ ...l.home, zoom }, insets)
+      const cam = new OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, 0.1, 400), r = 60 * Math.cos(ELEVATION)
+      cam.position.set(at.x + r * Math.sin(AZIMUTH), 60 * Math.sin(ELEVATION), at.z + r * Math.cos(AZIMUTH))
+      cam.zoom = zoom; cam.lookAt(at.x, 0, at.z); cam.updateProjectionMatrix(); cam.updateMatrixWorld()
+      const py = (x: number, z: number) => (1 - new Vector3(x, 0, z).project(cam).y) * h / 2 // screen px from the top
+      const ys = [l.bounds.minX, l.bounds.maxX].flatMap((x) => [l.bounds.minZ, l.bounds.maxZ].map((z) => py(x, z)))
+      expect(Math.min(...ys), `${w}x${h}`).toBeGreaterThan(top) // clear of the headline
+      expect(Math.max(...ys), `${w}x${h}`).toBeLessThan(h - bottom) // clear of the tray
+      expect(py(l.home.x, l.home.z)).toBeCloseTo(top + (h - top - bottom) / 2, 0) // home sits mid-band
+    }
   })
   it('wheel and pinch zoom are monotonic and clamped', () => {
     expect(wheelZoom(50, -100)).toBeGreaterThan(50)
