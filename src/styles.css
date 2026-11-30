@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+@font-face { font-family: "Lilita One"; font-weight: 400; font-display: swap; src: url("/fonts/lilita-one-400.ttf") format("truetype"); }
+@font-face { font-family: "Rubik"; font-weight: 400; font-display: swap; src: url("/fonts/rubik-400.ttf") format("truetype"); }
+@font-face { font-family: "Rubik"; font-weight: 500; font-display: swap; src: url("/fonts/rubik-500.ttf") format("truetype"); }
+@font-face { font-family: "Rubik"; font-weight: 600; font-display: swap; src: url("/fonts/rubik-600.ttf") format("truetype"); }
+
 @theme {
   --color-*: initial;
   --color-ground: oklch(0.4 0.075 170);
