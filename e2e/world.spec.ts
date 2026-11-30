@@ -3,7 +3,18 @@ import { test, expect, type Page } from '@playwright/test'
 /** Decodes a screenshot of the world canvas in the page and measures it: distinct colours and the share of
  *  grass-green pixels (green clearly above red and blue), so a blank or single-colour canvas fails. */
 async function pixels(page: Page) {
-  const png = [...(await page.getByTestId('world').locator('canvas').screenshot())]
+  // Measure the free band the camera frames the island into (#93/#95): the canvas minus what the floating HUD
+  // covers (top bar, seed tray, and an open side log column), so HUD layout changes can't dilute the check.
+  const band = await page.evaluate(() => {
+    const c = document.querySelector('[data-testid="world"] canvas')!.getBoundingClientRect()
+    const r = (s: string) => { const e = document.querySelector(s); const b = e?.getBoundingClientRect(); return b && b.width > 1 && b.height > 1 ? b : null }
+    const top = r('.ws-top'), tray = r('.ws-tray'), side = r('.ws-side')
+    const y0 = Math.max(c.top, top ? top.bottom : c.top), y1 = Math.min(c.bottom, tray ? tray.top : c.bottom)
+    const column = side && side.height > c.height * 0.4 && side.left > c.left + c.width / 2
+    const x1 = Math.min(c.right, column ? side!.left : c.right)
+    return { x: c.left, y: y0, width: Math.max(1, x1 - c.left), height: Math.max(1, y1 - y0) }
+  })
+  const png = [...(await page.screenshot({ clip: band }))]
   return page.evaluate(async (bytes) => {
     const bmp = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: 'image/png' }))
     const c = new OffscreenCanvas(bmp.width, bmp.height), ctx = c.getContext('2d')!
