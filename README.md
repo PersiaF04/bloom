@@ -7,7 +7,7 @@
 **Grow a garden by focusing.** Every finished focus session becomes a plant on your island.
 Give up early and it wilts.
 
-[Live site: bloom-focus.vercel.app](https://bloom-focus.vercel.app)
+[Live site: bloom-focus-pink.vercel.app](https://bloom-focus-pink.vercel.app)
 
 </div>
 
