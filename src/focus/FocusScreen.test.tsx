@@ -24,6 +24,15 @@ describe('FocusScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Start focusing' }))
     expect(onStart).toHaveBeenCalledWith(50)
   })
+  it('offers 15 flower, 25 bush and 50 tree packets with one Start button', () => {
+    const { onStart } = setup()
+    expect(screen.getAllByRole('radio').map((r) => (r as HTMLInputElement).value)).toEqual(['15', '25', '50'])
+    for (const plant of ['flower', 'bush', 'tree']) expect(screen.getByText(plant)).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /start/i })).toHaveLength(1)
+    fireEvent.click(screen.getByLabelText('15 min'))
+    fireEvent.click(screen.getByRole('button', { name: 'Start focusing' }))
+    expect(onStart).toHaveBeenCalledWith(15)
+  })
   it('offers a 1-minute option only in debug', () => {
     setup(idle, { debug: true })
     expect(screen.getByLabelText(/^1 min \(debug\)/)).toBeInTheDocument()
@@ -33,6 +42,7 @@ describe('FocusScreen', () => {
     expect(screen.getByRole('status')).toHaveTextContent('12:30 left')
     expect(screen.getByTestId('ring')).toHaveAttribute('stroke-dashoffset')
     expect(screen.getByText('sample garden')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Focus')
   })
   it('give up opens a focused dialog; keep going resumes, confirm cancels', () => {
     const { onCancel } = setup(running)
