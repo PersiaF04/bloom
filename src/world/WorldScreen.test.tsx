@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
@@ -7,13 +8,19 @@ import { progressionFor } from '../progression/model'
 import { saveSessions } from '../storage'
 import { TOUR_KEY } from './contracts'
 import { FIXTURE_NOW, worldSessions } from './fixtures'
+import { useWorldSession } from './useWorldSession'
 import { WorldScreen } from './WorldScreen'
 
 let t = FIXTURE_NOW
 const sessions = worldSessions(5), row = (i: number) => document.querySelector(`[data-session-id="${sessions[i].id}"]`)!
 const audio: AudioEngine = { enabled: false, enable: async () => {}, disable: () => {}, play: () => {}, dispose: () => {} }
-const mount = (share?: string) => render(<WorldScreen debug now={() => t} tickMs={100} audio={audio}
-  viewport={(s) => <div data-testid="viewport">{s.length} plants</div>} share={share && <button>{share}</button>} />)
+function Harness({ share }: { share?: string }) {
+  const task = useRef('')
+  const world = useWorldSession({ now: () => t, debug: true, tickMs: 100, audio, task: () => task.current })
+  return <WorldScreen world={world} debug onTaskChange={(v) => { task.current = v }}
+    viewport={(s) => <div data-testid="viewport">{s.length} plants</div>} share={share && <button>{share}</button>} />
+}
+const mount = (share?: string) => render(<Harness share={share} />)
 const replay = () => within(screen.getByTestId('world-replay')), advance = (ms: number) => act(() => { t += ms; vi.advanceTimersByTime(ms) })
 
 beforeEach(() => { vi.useFakeTimers(); t = FIXTURE_NOW; localStorage.clear(); localStorage.setItem(TOUR_KEY, '1') })

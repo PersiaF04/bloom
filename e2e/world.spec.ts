@@ -1,0 +1,58 @@
+import { test, expect, type Page } from '@playwright/test'
+
+/** Decodes a screenshot of the world canvas in the page and measures it: distinct colours and the share of
+ *  grass-green pixels (green clearly above red and blue), so a blank or single-colour canvas fails. */
+async function pixels(page: Page) {
+  const png = [...(await page.getByTestId('world').locator('canvas').screenshot())]
+  return page.evaluate(async (bytes) => {
+    const bmp = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: 'image/png' }))
+    const c = new OffscreenCanvas(bmp.width, bmp.height), ctx = c.getContext('2d')!
+    ctx.drawImage(bmp, 0, 0)
+    const d = ctx.getImageData(0, 0, bmp.width, bmp.height).data
+    const colours = new Set<number>()
+    let green = 0
+    for (let i = 0; i < d.length; i += 16) { // every 4th pixel is plenty
+      colours.add((d[i] >> 4) << 8 | (d[i + 1] >> 4) << 4 | (d[i + 2] >> 4))
+      if (d[i + 1] > d[i] + 20 && d[i + 1] > d[i + 2] + 20) green++
+    }
+    return { w: bmp.width, h: bmp.height, colours: colours.size, green: green / (d.length / 16) }
+  }, png)
+}
+
+const ready = (page: Page) => expect(page.locator('[data-testid="world"][data-ready="true"]')).toHaveCount(1, { timeout: 30_000 })
+
+test.describe('3D world on /', () => {
+  test('renders the island into a canvas with real, non-blank pixels', async ({ page }, info) => {
+    await page.goto('/')
+    await ready(page)
+    await expect(page.locator('canvas')).toHaveCount(1)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.getByRole('list', { name: 'Garden stats' })).toContainText('Sample garden')
+    const p = await pixels(page)
+    console.log(`world canvas ${p.w}x${p.h}: ${p.colours} colours, ${(p.green * 100).toFixed(1)}% grass`)
+    expect(p.w).toBeGreaterThan(300)
+    expect(p.colours).toBeGreaterThan(40)
+    expect(p.green).toBeGreaterThan(0.1)
+    await page.screenshot({ path: info.outputPath('world.png') })
+  })
+
+  test('a 1-min debug session started from the seed tray grows a plant in the world', async ({ page }, info) => {
+    await page.goto('/?debug=1')
+    await ready(page)
+    await page.getByLabel('What are you working on?').fill('Write the intro')
+    await page.getByRole('radio', { name: /^1 min/ }).check()
+    await page.getByRole('button', { name: 'Start focusing' }).click()
+    await expect(page.getByRole('status')).toContainText('Well done', { timeout: 15_000 })
+    await expect(page.getByTestId('world-screen')).toHaveAttribute('data-status', 'done')
+    const stats = page.getByRole('list', { name: 'Garden stats' })
+    await expect(stats).toContainText('1 plant')
+    await expect(stats).toContainText('1 min focused')
+    await expect(stats).not.toContainText('Sample garden')
+    await expect(page.getByRole('listitem', { name: /^Plant, .* · 1 min$/ })).toHaveCount(1)
+    await expect(page.locator('canvas')).toHaveCount(1) // still the 3D world, not the fallback
+    await page.screenshot({ path: info.outputPath('after-session.png') })
+    await page.reload()
+    await ready(page)
+    await expect(stats).toContainText('1 plant')
+  })
+})

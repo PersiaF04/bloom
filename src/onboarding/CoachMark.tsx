@@ -13,7 +13,7 @@ export function useTour() {
 
 export function CoachMark({ tour }: { tour: ReturnType<typeof useTour> }) {
   const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => { if (tour.open) ref.current?.focus() }, [tour.open])
+  useEffect(() => { if (tour.open) ref.current?.focus({ preventScroll: true }) }, [tour.open])
   if (!tour.open) return null
   const s = TOUR_STEPS[tour.step], last = tour.step === TOUR_STEPS.length - 1
   return (

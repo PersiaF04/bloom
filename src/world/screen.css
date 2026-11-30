@@ -4,26 +4,43 @@
 .ws-brand { margin: 0; font: 400 1.75rem/1 var(--font-display); }
 .ws-top > .relative { flex: 1 1 22rem; } .ws-tools { display: flex; flex-wrap: wrap; gap: .5rem; }
 .ws-tools button, .ws-replay button, .ws-week summary { min-height: 44px; padding: .5rem 1rem; border-radius: var(--radius-m); border: 2px solid oklch(0.5 0.07 170); background: var(--color-ground-2); color: var(--color-ink-on-ground); font: 500 1rem/1 var(--font-sans); cursor: pointer; }
-.ws-board { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: 1.5rem; padding: 0 1.5rem 1.5rem; }
-.ws-field { position: relative; display: flex; flex-direction: column; border-radius: var(--radius-l); overflow: hidden; background: oklch(0.47 0.075 210); }
+.ws-board { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "field tray" "field side"; align-items: start; gap: 1.5rem; padding: 0 1.5rem 1.5rem; }
+.ws-field { grid-area: field; position: relative; display: flex; flex-direction: column; border-radius: var(--radius-l); overflow: hidden; background: oklch(0.47 0.075 210); }
 .ws-sample { align-self: flex-start; margin: 1rem 1rem 0; padding: .375rem .875rem; border-radius: 999px; background: var(--color-coin); color: var(--color-on-coin); font: 400 1.125rem/1 var(--font-display); }
-.ws-stage { position: relative; flex: 1; min-height: max(260px, min(58svh, calc(100svh - 36rem))); } .ws-stage .gv-summary { color: inherit; }
+.ws-stage { position: relative; flex: 1; min-height: max(360px, calc(100svh - 13rem)); } .ws-stage .gv-summary { color: inherit; }
 .ws-stage > section { position: absolute; inset: 0; padding: 1rem; gap: .5rem; } .ws-stage .gv-toggle { align-self: flex-end; }
 .ws-stage [data-testid='island'] { position: relative; flex: 1; } .ws-stage [data-testid='island'] > * { position: absolute; inset: 0; }
 .ws-replay { padding: .5rem 1rem; } .ws-replay input { flex: 1; accent-color: var(--color-coin); }
-.ws-tray { position: relative; z-index: 3; padding: 0 1rem 1rem; } .ws-tray .tray-embedded { max-width: 34rem; background: var(--color-panel); box-shadow: 0 5px 0 oklch(0.3 0.06 170); }
-.ws-side { display: flex; flex-direction: column; gap: 1rem; min-width: 0; padding: 1.25rem; border-radius: var(--radius-l); background: var(--color-panel); color: var(--color-ink); box-shadow: 0 5px 0 oklch(0.3 0.06 170); }
+.ws-tray { grid-area: tray; position: relative; z-index: 3; } .ws-tray .tray-embedded { max-width: none; background: var(--color-panel); box-shadow: 0 5px 0 oklch(0.3 0.06 170); }
+.ws-side { grid-area: side; display: flex; flex-direction: column; gap: 1rem; min-width: 0; padding: 1.25rem; border-radius: var(--radius-l); background: var(--color-panel); color: var(--color-ink); box-shadow: 0 5px 0 oklch(0.3 0.06 170); }
 /* Idle, the tray is a compact bar (task, packets, button): the intro, status line and empty progress track are hidden. */
-.ws-tray:not([data-active]) :is(h2, .tray-embedded > p, .tray-bar, .packets legend) { display: none; }
+.ws-tray:not([data-active]) :is(h2, .tray-embedded > p:not([role]), .tray-bar, .packets legend) { display: none; }
+.ws-tray .tray-embedded > [role='status'] { margin: 0 0 6px; font-size: 1rem; } /* stays visible: it announces done and wilted */
 .ws-tray .tray-embedded { padding: 12px 16px; } .ws-tray .tray-task { margin-bottom: 8px; } .ws-tray .packets { margin-bottom: 8px; flex-wrap: wrap; }
 .ws-tray .go { padding: 12px 24px; font-size: 1.375rem; }
+/* Chips, level-up toast and the keyboard mirror of the plants (the 3D canvas has no focusable plants). */
+.ws-chips { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.ws-chips li { display: flex; align-items: baseline; gap: .375rem; padding: .375rem 1rem; border-radius: 999px; background: var(--color-ground-2); border: 2px solid oklch(0.5 0.07 170); font-size: .8125rem; }
+.ws-chips strong { font: 400 1.25rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.ws-chips .ws-sample { margin: 0; align-self: auto; background: var(--color-coin); color: var(--color-on-coin); border-color: var(--color-on-coin); font: 600 .8125rem/1 var(--font-sans); }
+.ws-top nav { padding: 0; margin-right: auto; } .ws-top nav a { color: var(--color-ink-on-ground); font-weight: 600; }
+.ws-toast { position: fixed; z-index: 30; top: 1rem; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: .75rem; padding: .75rem 1rem; border-radius: var(--radius-l); background: var(--color-panel); color: var(--color-ink); box-shadow: 0 5px 0 var(--color-coin-press); font: 400 1.125rem var(--font-display); }
+.ws-toast p { margin: 0; } .ws-toast button { min-height: 44px; border: 0; border-radius: var(--radius-s); padding: .25rem .75rem; background: var(--color-coin); color: var(--color-on-coin); font: inherit; cursor: pointer; }
+.ws-plants { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; padding: 0; list-style: none; }
+.ws-plants:focus-within { z-index: 5; left: 1rem; bottom: 12rem; width: auto; height: auto; max-height: 40%; overflow: auto; clip-path: none; padding: .5rem; border-radius: var(--radius-m); background: var(--color-panel); color: var(--color-ink); }
+.ws-plants li { padding: .25rem .5rem; border-radius: var(--radius-s); }
+/* First-run tour: a fixed card over the world, never in flow (so it cannot push the world off screen). */
+.ws [data-testid='coach-mark'] { position: fixed; z-index: 40; left: 50%; top: 5rem; transform: translateX(-50%); width: min(26rem, calc(100vw - 1.5rem)); box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: 1rem 1.25rem; border-radius: var(--radius-l); background: var(--color-panel); color: var(--color-ink); box-shadow: 0 5px 0 oklch(0.3 0.06 170); outline: none; }
+.ws [data-testid='coach-mark'] > :is(p, h2) { flex: 1 1 100%; margin: 0; } .ws [data-testid='coach-mark'] h2 { font: 400 1.375rem/1.1 var(--font-display); }
+.ws [data-testid='coach-mark'] button { min-height: 44px; min-width: 44px; padding: .5rem 1rem; border-radius: var(--radius-m); border: 2px solid var(--color-rule); background: var(--color-white); color: var(--color-ink); font: 500 1rem/1 var(--font-sans); cursor: pointer; }
 .ws-week summary { list-style: none; background: var(--color-white); color: var(--color-ink); border-color: var(--color-rule); }
 @media (max-width: 900px) {
   .ws-top { padding: .75rem; } .ws-board { grid-template-columns: minmax(0, 1fr); padding: 0 .75rem 1rem; gap: 1rem; }
+  .ws-board { grid-template-areas: none; grid-template-rows: none; } .ws-field, .ws-tray, .ws-side { grid-area: auto; }
   .ws-field { min-height: 0; overflow: visible; } .ws-stage { min-height: 300px; }
   .ws-tray { position: sticky; bottom: 0; padding: .5rem 0 0; max-height: 40svh; overflow-y: auto; }
   .ws-tray .tray-embedded { padding: 8px 10px; border-radius: 14px; } .ws-tray .tray-embedded > p.text-ink-2 { display: none; }
-  .ws-tray .tray-task > span { display: none; } .ws-tray .tray-task { margin-bottom: 6px; } .ws-tray .tray-task input { padding: 6px 10px; }
+  .ws-tray .tray-task > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* label stays for assistive tech */ .ws-tray .tray-task { margin-bottom: 6px; } .ws-tray .tray-task input { padding: 6px 10px; }
   .ws-tray .packets { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 4px; margin-bottom: 6px; } /* every chip visible, no sideways scroll */
   .ws-tray .packet { min-width: 0; padding: 4px 2px; } .ws-tray .packet label { font-size: .95rem; white-space: nowrap; } .ws-tray .packet small { display: none; }
   .ws-tray .go { padding: 10px 16px; font-size: 1.25rem; }
