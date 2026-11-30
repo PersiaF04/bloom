@@ -1,0 +1,10 @@
+.wl { display: grid; place-content: center; justify-items: center; gap: .25rem; min-height: 100svh; background: oklch(0.47 0.075 210); color: var(--color-ink-on-ground); font-weight: 600; }
+.wl p { margin: 0; }
+.wl-brand { font: 400 2.5rem/1 var(--font-display); text-shadow: 0 2px 0 oklch(0.35 0.07 205); }
+.wl-island { position: relative; width: 9rem; height: 4.5rem; margin-bottom: 1rem; border-radius: 50%; background: oklch(0.62 0.12 140); box-shadow: 0 .75rem 0 oklch(0.5 0.08 90), 0 1.25rem 0 oklch(0.4 0.06 220 / .5); animation: wl-bob 1.6s var(--ease-out) infinite alternate; }
+.wl-island span { position: absolute; bottom: 55%; width: 1.25rem; height: 2rem; border-radius: 50% 50% 40% 40%; background: oklch(0.45 0.1 150); }
+.wl-island span:nth-child(1) { left: 22%; height: 2.5rem; }
+.wl-island span:nth-child(2) { left: 46%; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--color-coin); }
+.wl-island span:nth-child(3) { left: 66%; }
+@keyframes wl-bob { from { transform: translateY(0); } to { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .wl-island { animation: none; } }

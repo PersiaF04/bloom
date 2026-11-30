@@ -1,25 +1,18 @@
 import { createMemoryStore } from '../../src/team/memoryStore.js'
-import { StoreUnavailableError } from '../../src/team/server.js'
+import { Redis } from '@upstash/redis'
+import { createRedisStore, type RedisLike } from '../../src/team/redisStore.js'
 import type { TeamStore } from '../../src/team/contracts.js'
 
 type Env = Record<string, string | undefined>
 let memory: TeamStore | null = null
+let redis: TeamStore | null = null
 
-/**
- * TODO(team-store): real adapter for Vercel Blob (BLOB_READ_WRITE_TOKEN) or Upstash Redis (UPSTASH_REDIS_REST_URL).
- * Not built until Persia approves provisioning; until then a configured env answers 503 instead of silently
- * keeping team data in per-instance memory.
- */
-const pendingAdapter: TeamStore = {
-  createTeam: () => Promise.reject(new StoreUnavailableError('team store adapter not implemented')),
-  join: () => Promise.reject(new StoreUnavailableError('team store adapter not implemented')),
-  addPlant: () => Promise.reject(new StoreUnavailableError('team store adapter not implemented')),
-  plantsSince: () => Promise.reject(new StoreUnavailableError('team store adapter not implemented')),
-}
-
-/** In-memory store (one per warm instance) unless a durable store is configured. */
+/** Upstash Redis when KV_REST_API_URL and KV_REST_API_TOKEN are set, else an in-memory store (one per warm instance). */
 export function createStore(env: Env = globalThis.process?.env ?? {}): TeamStore {
-  if (env.BLOB_READ_WRITE_TOKEN || env.UPSTASH_REDIS_REST_URL) return pendingAdapter
+  if (env.KV_REST_API_URL && env.KV_REST_API_TOKEN) {
+    redis ??= createRedisStore(new Redis({ url: env.KV_REST_API_URL, token: env.KV_REST_API_TOKEN }) as unknown as RedisLike)
+    return redis
+  }
   memory ??= createMemoryStore()
   return memory
 }

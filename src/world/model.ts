@@ -26,9 +26,9 @@ const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
 function decorate(kinds: string[], districts: District[]): Decoration[] {
   const out: Decoration[] = []
   districts.forEach((d, i) => kinds.forEach((kind, k) => {
-    if (kind === 'pond') { if (i === districts.length - 1) out.push({ id: 'pond', kind: 'pond', x: d.bounds.maxX + 2, z: d.bounds.maxZ / 2, rotation: 0 }); return }
+    if (kind === 'pond') { if (i === districts.length - 1) out.push({ id: 'pond', kind: 'pond', x: d.bounds.maxX + 2, z: (d.bounds.minZ + d.bounds.maxZ) / 2, rotation: 0 }); return }
     if (i === 0) return
-    for (let z = 0; z < d.bounds.maxZ; z++) out.push({ id: `${kind}-${d.week}-${z}`, kind: kind as Decoration['kind'], x: d.bounds.minX - 1 + (k - 1) * 0.3, z: z + 0.5, rotation: 0 })
+    for (let z = d.bounds.minZ; z < d.bounds.maxZ; z++) out.push({ id: `${kind}-${d.week}-${z}`, kind: kind as Decoration['kind'], x: d.bounds.minX - 1 + (k - 1) * 0.3, z: z + 0.5, rotation: 0 })
   }))
   return out
 }

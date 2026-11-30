@@ -19,7 +19,7 @@ describe('layoutWorld', () => {
     }
     expect(l.districts.reduce((n, d) => n + d.plants, 0)).toBe(500)
     expect(layoutWorld(items(500), undefined, FIXTURE_NOW)).toEqual(l)
-    expect(l.slots[0]).toMatchObject({ id: 'w-1', x: l.districts[0].bounds.minX + 1.5, z: 0.5 })
+    expect(l.slots[0]).toMatchObject({ id: 'w-1', x: 0.5, z: 0.5 }) // the first plant takes the island's centre tile
   })
   it('is independent of input order', () => {
     const a = items(120), b = [...a].reverse()
@@ -35,7 +35,10 @@ describe('layoutWorld', () => {
     const grown = layoutWorld([...items(70), late], next, FIXTURE_NOW)
     expect(grown.slots.slice(0, 70)).toEqual(next.slots)
     expect(grown.districts.slice(0, -1).map((d) => d.bounds)).toEqual(next.districts.map((d) => d.bounds))
-    expect(grown.home.x).toBeGreaterThan(next.home.x)
+    const nb = grown.districts[grown.districts.length - 1].bounds // home moves to the newest district
+    expect(grown.home.x).toBeGreaterThan(nb.minX); expect(grown.home.x).toBeLessThan(nb.maxX)
+    expect(grown.home.z).toBeGreaterThan(nb.minZ); expect(grown.home.z).toBeLessThan(nb.maxZ)
+    expect(grown.home).not.toEqual(next.home)
   })
   it('splits weeks on the local Monday boundary', () => {
     const mon = new Date(2026, 10, 30, 0, 0, 0).getTime()
@@ -58,5 +61,29 @@ describe('layoutWorld', () => {
   it('handles an empty world with a home and live slot', () => {
     const l = layoutWorld([], undefined, FIXTURE_NOW)
     expect(l.slots).toEqual([]); expect(l.districts).toHaveLength(1); expect(l.liveSlot.week).toBe('2026-11-30')
+  })
+  const aspect = (b: { minX: number; maxX: number; minZ: number; maxZ: number }) =>
+    Math.max(b.maxX - b.minX, b.maxZ - b.minZ) / Math.min(b.maxX - b.minX, b.maxZ - b.minZ)
+  it('keeps the island compact and roughly square as sessions accumulate', () => {
+    let prev: ReturnType<typeof layoutWorld> | undefined
+    for (let n = 0; n <= 500; n += 7) {
+      const l = layoutWorld(items(n), prev, FIXTURE_NOW); prev = l
+      expect(aspect(l.bounds), `${n} plants`).toBeLessThanOrEqual(1.5)
+      const side = Math.max(...l.districts.map((d) => d.bounds.maxX)) - Math.min(...l.districts.map((d) => d.bounds.minX))
+      expect(side, `${n} plants`).toBeLessThanOrEqual(8 + 3 * Math.sqrt(n)) // planted area grows like a square, not a strip
+    }
+  })
+  it('grows the first week outward from the centre tile', () => {
+    const l = layoutWorld(items(9).map((i) => ({ ...i, at: FIXTURE_NOW })), undefined, FIXTURE_NOW)
+    for (const s of l.slots) { expect(Math.abs(s.x - 0.5)).toBeLessThanOrEqual(1); expect(Math.abs(s.z - 0.5)).toBeLessThanOrEqual(1) }
+    expect(l.districts).toHaveLength(1); expect(l.liveSlot).toMatchObject({ x: 2.5, z: -0.5 }) // next shell
+  })
+  it('drops the sample garden\'s weeks once a real first session lands, leaving one small square island', () => {
+    const sample = layoutWorld(items(6).map((i) => ({ ...i, id: `sample-${i.id}` })), undefined, FIXTURE_NOW)
+    const live = layoutWorld([], sample, FIXTURE_NOW)
+    const done = layoutWorld([{ id: 'real', at: FIXTURE_NOW, kind: 'session' }], live, FIXTURE_NOW)
+    expect(done.districts.map((d) => d.week)).toEqual(['2026-11-30'])
+    expect(done.slots[0]).toMatchObject({ x: 0.5, z: 0.5 }); expect(aspect(done.bounds)).toBe(1)
+    expect(done.bounds.maxX - done.bounds.minX).toBeLessThanOrEqual(8)
   })
 })

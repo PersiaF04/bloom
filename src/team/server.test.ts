@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { createRedisStore, type RedisLike } from './redisStore'
 import { createStore } from '../../api/_lib/store'
 import { MAX_BODY_BYTES } from './contracts'
 import { createMemoryStore } from './memoryStore'
@@ -79,14 +80,15 @@ describe('team API handlers', () => {
   })
 
   it('maps store failures to 503/500', async () => {
-    const pending = createStore({ UPSTASH_REDIS_REST_URL: 'https://example.test' })
-    expect((await createTeam(pending)).status).toBe(503)
+    const down = createRedisStore({ set: () => Promise.reject(new Error('down')) } as unknown as RedisLike)
+    expect((await createTeam(down)).status).toBe(503)
     const broken = { ...createMemoryStore(), plantsSince: () => Promise.reject(new Error('boom')) }
     expect((await listPlants(new Request(`${base}/abc234defg/plants`), broken)).status).toBe(500)
   })
 
-  it('uses one in-memory store unless a durable store is configured', () => {
+  it('uses one in-memory store unless Upstash is configured (URL and token)', () => {
     expect(createStore({})).toBe(createStore({}))
-    expect(createStore({ BLOB_READ_WRITE_TOKEN: 't' })).not.toBe(createStore({}))
+    expect(createStore({ KV_REST_API_URL: 'https://example.test' })).toBe(createStore({}))
+    expect(createStore({ KV_REST_API_URL: 'https://example.test', KV_REST_API_TOKEN: 't' })).not.toBe(createStore({}))
   })
 })

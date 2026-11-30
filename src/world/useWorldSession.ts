@@ -23,6 +23,8 @@ const DAY = 864e5
 const sampleSessions = (now: number): Session[] =>
   [25, 50, 15, 25, 25, 50].map((m, i) => ({ id: `sample-${i + 1}`, minutes: m, startedAt: now - (6 - i) * DAY, finishedAt: now - (6 - i) * DAY + m * 6e4, seed: 9000 + i }))
 
+export type WorldSession = ReturnType<typeof useWorldSession>
+
 export function useWorldSession(opts: WorldSessionOptions = {}) {
   const clock = opts.now ?? Date.now
   const liveSeed = useRef(Math.floor(Math.random() * 2 ** 31))
@@ -120,5 +122,6 @@ export function useWorldSession(opts: WorldSessionOptions = {}) {
     model, preferences, replay, handle, refresh,
     selection: { selectedId: sel.id, source: sel.source, select },
   }
-  return { ...value, start, giveUp: focus.cancel, pause: focus.pause, resume: focus.resume, levelUp, dismissLevelUp: () => setLevelUp(null), error: focus.error }
+  // sessions/attempts feed the 2D fallback; state/durationMs drive the seed tray's countdown.
+  return { ...value, sessions, attempts, state, durationMs: phase.durationMs, start, giveUp: focus.cancel, pause: focus.pause, resume: focus.resume, levelUp, dismissLevelUp: () => setLevelUp(null), error: focus.error }
 }
