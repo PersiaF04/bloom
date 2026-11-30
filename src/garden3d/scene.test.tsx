@@ -1,6 +1,12 @@
+import { render } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { CAMERA, CONTROLS, DPR, makeCapture, releaseRenderer } from './IslandScene'
+import { CAMERA, CONTROLS, DPR, IslandScene, makeCapture, releaseRenderer } from './IslandScene'
 import { lightFor, sunPosition } from './lighting'
+const h = vi.hoisted(() => ({ canvas: {} as Record<string, unknown> }))
+vi.mock('@react-three/fiber', () => ({ useThree: () => ({ gl: { dispose() {}, forceContextLoss() {} } }), Canvas: ({ children, ...p }: { children: ReactNode }) => { h.canvas = p; return <div data-testid={(p as { 'data-testid': string })['data-testid']}>{children}</div> } }))
+vi.mock('@react-three/drei', () => ({ OrbitControls: () => <i data-part="orbit" /> }))
+vi.mock('./IslandTerrain', () => ({ IslandTerrain: () => <i data-part="terrain" /> }))
 
 describe('scene configuration', () => {
   it('uses capped dpr and a bounded isometric orbit', () => {
@@ -43,5 +49,19 @@ describe('capture and cleanup', () => {
     releaseRenderer(gl)
     expect(gl.dispose).toHaveBeenCalled()
     expect(gl.forceContextLoss).toHaveBeenCalled()
+  })
+})
+describe('override slots', () => {
+  const parts = (c: HTMLElement) => [...c.querySelectorAll('[data-part]')].map((e) => e.getAttribute('data-part'))
+  it('keeps the wave-2 island when no slot is given', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {}) // jsdom renders R3F intrinsics (lights) as unknown tags
+    const { container } = render(<IslandScene />)
+    expect([parts(container), !!container.querySelector('hemisphereLight')]).toEqual([['terrain', 'orbit'], true])
+    expect(h.canvas).toMatchObject({ 'data-testid': 'island', dpr: DPR, camera: CAMERA })
+  })
+  it('lets world mode drop orbit, terrain and lights and swap the camera', () => {
+    const camera = { zoom: 40 }, { container } = render(<IslandScene slots={{ camera, orthographic: true, lights: null, terrain: null, controls: null, attrs: { 'data-testid': 'world' } }} />)
+    expect([parts(container), container.querySelector('hemisphereLight')]).toEqual([[], null])
+    expect(h.canvas).toMatchObject({ 'data-testid': 'world', dpr: [1, 2], camera, orthographic: true })
   })
 })

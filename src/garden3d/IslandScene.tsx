@@ -31,15 +31,19 @@ function Registrar({ onCaptureReady }: { onCaptureReady?: (c: CaptureFn) => void
   return null
 }
 
-export function IslandScene({ hour = 12, children, onCaptureReady }: { hour?: number; children?: ReactNode; onCaptureReady?: (c: CaptureFn) => void }) {
+/** Additive override slots (world mode); each omitted slot keeps the wave-2 island default. null removes that part. */
+export interface SceneSlots { camera?: Record<string, unknown>; orthographic?: boolean; lights?: ReactNode; terrain?: ReactNode; controls?: ReactNode
+  attrs?: Record<`data-${string}`, string | boolean> }
+export function IslandScene({ hour = 12, children, onCaptureReady, slots = {} }: { hour?: number; children?: ReactNode; onCaptureReady?: (c: CaptureFn) => void; slots?: SceneSlots }) {
   const rig = useMemo(() => lightFor(hour), [hour])
+  const pick = (slot: ReactNode, legacy: ReactNode) => (slot === undefined ? legacy : slot)
   return (
-    <Canvas data-testid="island" dpr={DPR} camera={CAMERA} shadows>
-      <hemisphereLight args={[rig.sky, rig.ground, rig.hemiIntensity]} />
-      <directionalLight color={rig.sun} intensity={rig.sunIntensity} position={sunPosition(hour)} castShadow />
-      <IslandTerrain />
+    <Canvas data-testid="island" {...slots.attrs} dpr={DPR} camera={slots.camera ?? CAMERA} orthographic={slots.orthographic} shadows>
+      {pick(slots.lights, <><hemisphereLight args={[rig.sky, rig.ground, rig.hemiIntensity]} />
+        <directionalLight color={rig.sun} intensity={rig.sunIntensity} position={sunPosition(hour)} castShadow /></>)}
+      {pick(slots.terrain, <IslandTerrain />)}
       {children}
-      <OrbitControls {...CONTROLS} />
+      {pick(slots.controls, <OrbitControls {...CONTROLS} />)}
       <Registrar onCaptureReady={onCaptureReady} />
     </Canvas>
   )
