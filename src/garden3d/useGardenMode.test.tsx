@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { savePreferences } from '../settings/preferences'
 import { MODE_KEY } from './policy'
 import { useGardenMode } from './useGardenMode'
 
@@ -38,18 +39,25 @@ describe('useGardenMode', () => {
     act(() => result.current.setPreferred('2d'))
     expect(result.current.mode).toBe('2d')
   })
-  it('falls back live when reduced motion changes, and recovers', () => {
+  it('keeps calm 3D live when the OS reduced-motion setting changes', () => {
     localStorage.setItem(MODE_KEY, '3d')
     const { result } = renderHook(() => useGardenMode())
     act(() => listeners.forEach((l) => l({ matches: true })))
-    expect(result.current).toMatchObject({ mode: '2d', reason: 'reduced-motion' })
-    expect(result.current.message).toMatch(/less motion/)
-    act(() => listeners.forEach((l) => l({ matches: false })))
-    expect(result.current.mode).toBe('3d')
+    expect(result.current).toMatchObject({ mode: '3d', reason: null, reducedMotion: true })
   })
-  it('forces 2D when reduced motion is on at load', () => {
+  it('lets a saved override beat the system, live', () => {
     matches = true
-    expect(renderHook(() => useGardenMode()).result.current.reason).toBe('reduced-motion')
+    const { result } = renderHook(() => useGardenMode())
+    expect(result.current).toMatchObject({ mode: '3d', reducedMotion: true })
+    act(() => { savePreferences({ sound: false, motion: 'full' }) })
+    expect(result.current.reducedMotion).toBe(false)
+  })
+  it('exposes a failed save of the view choice', () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked') })
+    const { result } = renderHook(() => useGardenMode())
+    expect(result.current.storageError).toBeNull()
+    act(() => result.current.setPreferred('2d'))
+    expect(result.current.storageError?.error).toBe('unavailable')
   })
   it('forces 2D when WebGL is unavailable', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
