@@ -26,3 +26,26 @@ Session and PlantSpec are unchanged. Design source of truth: `/DESIGN.md`.
 | abandoned | `loadAbandoned()/saveAbandoned(a)` under `ABANDONED_KEY`, never in sessions or stats |
 
 Selectors: `[data-testid=island]` canvas, `[data-pin=N]` pins, `[data-testid=garden-toggle]` 2D/3D, `[data-testid=session-log]`.
+
+## Wave 3 (additive, `src/world/contracts.ts`; `WorldProvider`/`useWorld` in `context.tsx`; fixtures in `fixtures.ts`)
+
+Session, PlantSpec and wave-2 types are unchanged; new data uses new types and sidecar keys. Fixtures: `worldSessions(n)`
+(0/60/500, three a day before `FIXTURE_NOW`), `worldAttempts(n)`, `worldTaskNames(s)`. Every PR runs typecheck, lint,
+`test:unit` and build; modules stay under 300 lines; additions plus deletions count toward `max_lines`.
+
+| Module (owner) | Signature |
+| --- | --- |
+| `world/layout` (district-layout) | `layoutWorld(items: LayoutItem[], prev?: WorldLayout): WorldLayout` stable slots, week districts, rings |
+| `world/growth` (plant-growth) | `growthAt(item: { at; minutes; kind: PlantKind }, now): Growth`; `liveGrowth(elapsedMs, durationMs): Growth` |
+| `progression/model` | `progressionFor(earned: Session[], now): Progression`; `levelUps(prev, next): LevelUp \| null` |
+| `settings/preferences` | `loadPreferences(): StorageResult<Preferences>`; `savePreferences(p)`; `usePreferences()` |
+| `settings/backup` | `exportBackup(): BackupFile`; `importBackup(json: string): StorageResult<void>`; `resetGarden()` |
+| `focus/taskMetadata` | `loadTaskNames()`, `saveTaskName(id, name)`, `taskNameFor(id, names)` under `TASK_NAMES_KEY` |
+| `world/model` (world-model) | `buildWorld(input: { sessions; attempts; names; active; now; sample }): WorldModel` |
+| `world/camera` (camera-rig) | `<CameraRig ref={CameraApi} bounds home reducedMotion />` |
+| `world/WorldCanvas` | `<WorldCanvas model ref={WorldHandle} onReady />`, lazy; `onSelect` via `Selection` |
+| `world/useWorldSession` | returns `WorldContextValue` plus focus `start/giveUp`; WorldScreen wraps it in `WorldProvider` |
+
+Keys: `bloom:sessions`, `bloom:abandoned`, `bloom:garden-mode` (existing), `bloom:task-names`, `bloom:preferences`, `bloom:tour-dismissed`.
+`data-testid`s: `world` canvas (`data-ready=true` after first frame), `world-home`, `world-replay`, `plant-card`, `level-toast`,
+`settings-panel`, `coach-mark`, `world-summary`, `share-world`; log rows `[data-session-id=ID]`. Ownership: `owned_paths` in the plan JSON.
