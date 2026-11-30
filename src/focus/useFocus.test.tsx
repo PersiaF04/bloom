@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { loadAttempts } from '../history/attemptStore'
 import { loadSessions, STORAGE_KEY } from '../storage'
 import { useFocus } from './useFocus'
 let t = 0
@@ -59,5 +60,47 @@ describe('useFocus', () => {
     expect(vi.getTimerCount()).toBe(1)
     unmount()
     expect(vi.getTimerCount()).toBe(0)
+  })
+  it('records one separate attempt on confirmed cancel, with no session earned', () => {
+    const { result } = setup()
+    act(() => result.current.start(2))
+    advance(500)
+    act(() => result.current.cancel())
+    act(() => result.current.cancel())
+    advance(5000)
+    expect(result.current.attempts).toEqual([{ id: '1000-2-abandoned', plannedMinutes: 2, startedAt: 1000, abandonedAt: 1500, seed: 7 }])
+    expect(result.current.sessions).toHaveLength(0)
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
+    const saved = loadAttempts()
+    expect(saved.ok && saved.value).toHaveLength(1)
+  })
+  it('keeps attempts across restart and reload, and cancel while idle records nothing', () => {
+    const first = setup()
+    act(() => first.result.current.cancel())
+    expect(first.result.current.attempts).toHaveLength(0)
+    act(() => first.result.current.start(2))
+    advance(300)
+    act(() => first.result.current.cancel())
+    act(() => first.result.current.start(1))
+    advance(1000)
+    expect(first.result.current.state.status).toBe('done')
+    expect(first.result.current.sessions).toHaveLength(1)
+    expect(first.result.current.attempts).toHaveLength(1)
+    first.unmount()
+    const again = setup()
+    expect(again.result.current.attempts).toHaveLength(1)
+    expect(again.result.current.sessions).toHaveLength(1)
+  })
+  it('exposes attempt write failures without losing timer state', () => {
+    const { result } = setup()
+    act(() => result.current.start(2))
+    advance(300)
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw Object.assign(new Error('full'), { name: 'QuotaExceededError' })
+    })
+    act(() => result.current.cancel())
+    expect(result.current.error?.error).toBe('quota')
+    expect(result.current.state.status).toBe('idle')
+    expect(result.current.attempts).toHaveLength(0)
   })
 })

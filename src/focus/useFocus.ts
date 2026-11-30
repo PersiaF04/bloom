@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Session, StorageError, TimerState } from '../contracts'
+import { loadAttempts, saveAttempt } from '../history/attemptStore'
 import { loadSessions, saveSession } from '../storage'
+import type { AbandonedAttempt } from '../wave2/contracts'
 import { initialPhase, timerReducer, type PhaseEvent, type TimerPhase } from '../timer'
 export interface FocusOptions {
   now?: () => number
@@ -14,6 +16,7 @@ export function useFocus(opts: FocusOptions = {}) {
   const [phase, setPhase] = useState<TimerPhase>(initialPhase)
   const [paused, setPaused] = useState(false)
   const [sessions, setSessions] = useState<Session[]>([])
+  const [attempts, setAttempts] = useState<AbandonedAttempt[]>([])
   const [error, setError] = useState<FocusError | null>(null)
   const phaseRef = useRef<TimerPhase>(initialPhase)
   const minutesRef = useRef(0)
@@ -24,6 +27,9 @@ export function useFocus(opts: FocusOptions = {}) {
     const r = loadSessions()
     if (r.ok) setSessions(r.value)
     else setError(r)
+    const a = loadAttempts()
+    if (a.ok) setAttempts(a.value)
+    else setError(a)
   }, [])
   const apply = useCallback((event: PhaseEvent) => {
     const prev = phaseRef.current
@@ -74,7 +80,20 @@ export function useFocus(opts: FocusOptions = {}) {
   const cancel = useCallback(() => {
     pausedAtRef.current = null
     setPaused(false)
-    apply({ type: 'abandon', at: optsRef.current.now() })
+    const prev = phaseRef.current
+    const at = optsRef.current.now()
+    apply({ type: 'abandon', at })
+    if (prev.status !== 'running' || prev.startedAt === null || phaseRef.current === prev) return
+    const attempt: AbandonedAttempt = {
+      id: `${prev.startedAt}-${minutesRef.current}-abandoned`,
+      plannedMinutes: minutesRef.current,
+      startedAt: prev.startedAt,
+      abandonedAt: at,
+      seed: optsRef.current.seed(),
+    }
+    const saved = saveAttempt(attempt)
+    if (saved.ok) setAttempts((list) => [...list, attempt])
+    else setError(saved)
   }, [apply])
   const state: TimerState = {
     status: phase.status === 'running' ? (paused ? 'paused' : 'running') : phase.status === 'finished' ? 'done' : 'idle',
@@ -82,5 +101,5 @@ export function useFocus(opts: FocusOptions = {}) {
     startedAt: phase.startedAt,
     elapsed: Math.round(phase.progress * phase.durationMs),
   }
-  return { state, phase, sessions, error, start, pause, resume, cancel }
+  return { state, phase, sessions, attempts, error, start, pause, resume, cancel }
 }
