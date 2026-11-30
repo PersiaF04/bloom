@@ -9,21 +9,14 @@ export interface Tile { key: string; x: number; z: number; ring: number } // rin
 
 export const tileKey = (x: number, z: number) => `${x},${z}`
 
-/** Rings granted by the layout: how far the world bounds pad beyond the district union. */
-const ringsOf = (m: Pick<WorldModel, 'districts' | 'bounds'>) =>
-  m.districts.length ? Math.max(1, Math.round(Math.min(...m.districts.map((d) => d.bounds.minX)) - m.bounds.minX)) : 1
-
-/** Every tile of every district plus `rings` rings around each. Keys are integer cell coords, stable across renders. */
+/** Every tile in the world bounds (districts plus unlocked rings), so weeks join into one compact landmass. */
 export function tilesOf(m: Pick<WorldModel, 'districts' | 'bounds'>): Tile[] {
-  const rings = ringsOf(m), out = new Map<string, Tile>()
-  for (const d of m.districts) {
-    const b: Bounds = d.bounds
-    for (let x = b.minX - rings; x < b.maxX + rings; x++) for (let z = b.minZ - rings; z < b.maxZ + rings; z++) {
-      const ring = Math.max(b.minX - x, x - (b.maxX - 1), b.minZ - z, z - (b.maxZ - 1), 0), key = tileKey(x, z), old = out.get(key)
-      if (!old || ring < old.ring) out.set(key, { key, x, z, ring })
-    }
+  const out: Tile[] = [], b: Bounds = m.bounds, off = (lo: number, v: number, hi: number) => Math.max(lo - v, v - (hi - 1), 0)
+  for (let x = Math.floor(b.minX); x < b.maxX; x++) for (let z = Math.floor(b.minZ); z < b.maxZ; z++) {
+    const ring = Math.min(...m.districts.map((d) => Math.max(off(d.bounds.minX, x, d.bounds.maxX), off(d.bounds.minZ, z, d.bounds.maxZ))))
+    out.push({ key: tileKey(x, z), x, z, ring })
   }
-  return [...out.values()].sort((a, b) => a.ring - b.ring || a.x - b.x || a.z - b.z)
+  return out.sort((a, c) => a.ring - c.ring || a.x - c.x || a.z - c.z)
 }
 
 /** Keys that rise: new since `known`, and none before hydration, so a replay or reload never flashes. */
