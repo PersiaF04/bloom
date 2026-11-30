@@ -1,22 +1,26 @@
-import { useEffect, useMemo, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import type { Session, TimerProps } from '../contracts'
 import { FocusScreen } from '../focus/FocusScreen'
 import { GardenViewport } from '../garden/GardenViewport'
 import { useGardenMode } from '../garden3d/useGardenMode'
+import { SessionLog } from '../hud/SessionLog'
+import { WeekGrid } from '../hud/WeekGrid'
+import { CoachMark, ReplayTourButton, useTour } from '../onboarding/CoachMark'
+import { SAMPLE_LABEL } from '../onboarding/tour'
 import { generatePlantSpec } from '../plants/generate'
-import type { TimerProps } from '../contracts'
+import { SettingsPanel } from '../settings/SettingsPanel'
+import { ReplayBar } from './replay/ReplayBar'
+import { WorldProvider } from './context'
+import type { WorldPlant } from './contracts'
 import type { WorldSession } from './useWorldSession'
-import './world-screen.css'
+import './screen.css'
 
-export interface WorldScreenProps {
-  /** The one live focus/world state, owned by Root so a running session survives route changes. */
-  world: WorldSession
-  debug?: boolean
-  /** Main navigation, shown in the top bar. */
-  nav?: ReactNode
-  onTaskChange?: (task: string) => void
-}
-
+/** world: the one session owned by Root (a running session survives route changes). nav: main navigation for the top bar.
+ *  viewport: world renderer (default garden viewport), reads useWorld(); share: slot for a later share/record control. */
+export interface WorldScreenProps { world: WorldSession; debug?: boolean; nav?: ReactNode; onTaskChange?: (task: string) => void; viewport?: (sessions: Session[]) => ReactNode; share?: ReactNode }
+const asSession = (p: WorldPlant): Session => ({ id: p.id, minutes: p.minutes, startedAt: p.at - p.minutes * 6e4, finishedAt: p.at, seed: p.spec.spec.seed })
 const hm = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`)
+const when = (ms: number) => new Date(ms).toLocaleDateString(undefined, { dateStyle: 'medium' })
 
 /** HUD chips counted from earned sessions only (the model's progression never counts samples). */
 function Chips({ world }: { world: WorldSession }) {
@@ -31,8 +35,6 @@ function Chips({ world }: { world: WorldSession }) {
     </ul>
   )
 }
-
-const when = (ms: number) => new Date(ms).toLocaleDateString(undefined, { dateStyle: 'medium' })
 /** Keyboard and screen-reader mirror of the earned plants; focusing one selects it in the world. */
 function PlantList({ world }: { world: WorldSession }) {
   return (
@@ -45,41 +47,62 @@ function PlantList({ world }: { world: WorldSession }) {
   )
 }
 
-/** Full-viewport 3D island with a DOM game HUD over it: stat chips on top, the seed tray at the bottom. */
-export function WorldScreen({ world, debug = false, nav, onTaskChange }: WorldScreenProps) {
-  const { model, state } = world
+/** Product screen: full world, game HUD, session log, replay, settings and the first-run tour around the seed tray. */
+export function WorldScreen({ world: s, debug = false, nav, onTaskChange, viewport, share }: WorldScreenProps) {
+  const mode = useGardenMode()
+  const [settings, setSettings] = useState(false), tour = useTour()
+  const { model, selection, replay, state } = s
   const spec = useMemo(() => generatePlantSpec(state.startedAt ?? 0, state.minutes || 25, 12), [state.startedAt, state.minutes])
-  const onStart = ((minutes: number) => world.start(minutes)) as TimerProps['onStart']
-  const up = world.levelUp
-  const listed = useGardenMode().mode === '2d' // the 2D garden already lists its plants
+  const shown = model.plants.filter((p) => p.kind === 'session' || p.kind === 'sample').map(asSession)
+  const stable = useRef(shown) // the week grid never sees the time-lapse, so a replay cannot recount
+  if (!replay.active) stable.current = shown
+  const names = Object.fromEntries(model.plants.map((p) => [p.id, p.task]))
+  const up = s.levelUp
   useEffect(() => { // after the bloom, glide back so the new plant is seen on the whole island
     if (state.status !== 'done') return
-    const t = setTimeout(() => world.handle.current?.home(), 1800)
+    const t = setTimeout(() => s.handle.current?.home(), 1800)
     return () => clearTimeout(t)
-  }, [state.status, world.handle])
+  }, [state.status, s.handle])
   return (
-    <div className="ws" data-testid="world-screen" data-status={state.status}>
-      <div className="ws-world">
-        <GardenViewport world={model} selection={world.selection} sessions={world.sessions}
-          onReady={(h) => { world.handle.current = h }} />
+    <WorldProvider value={s}>
+      <div className="ws" data-testid="world-screen" data-status={state.status}>
+        <header className="ws-top">
+          <p className="ws-brand">Bloom</p>
+          {nav}
+          <Chips world={s} />
+          <div className="ws-tools" role="group" aria-label="World tools">
+            <button type="button" data-testid="world-home" onClick={() => s.handle.current?.home()}>Home view</button>
+            {share && <div data-testid="share-slot">{share}</div>}
+            <ReplayTourButton onClick={tour.replay} />
+            <button type="button" aria-haspopup="dialog" aria-expanded={settings} onClick={() => setSettings(true)}>Settings</button>
+          </div>
+        </header>
+        {up && (
+          <div role="status" className="ws-toast">
+            <p>Level {up.to}: {up.unlocked.map((u) => u.label).join(', ') || 'new tile'} unlocked</p>
+            <button type="button" onClick={s.dismissLevelUp}>Nice</button>
+          </div>
+        )}
+        <main className="ws-board">
+          <section className="ws-field" aria-labelledby="ws-h">
+            <h1 id="ws-h" className="sr-only">Grow your island, one session at a time.</h1>
+            {model.sample && <p role="note" className="ws-sample">{SAMPLE_LABEL}</p>}
+            <div className="ws-stage">{viewport ? viewport(shown) : <GardenViewport sessions={shown} world={model} selection={selection} onReady={(h) => { s.handle.current = h }} />}</div>
+            {mode.mode !== '2d' && <PlantList world={s} />}
+            <div className="ws-replay"><ReplayBar replay={replay} disabled={model.active !== null} /></div>
+          </section>
+          <div className="ws-tray" data-active={model.active ? '' : undefined}>
+            <FocusScreen embedded debug={debug} state={state} spec={spec} durationMs={s.durationMs || undefined}
+              onStart={((m: number) => s.start(m)) as TimerProps['onStart']} onCancel={s.giveUp} onTaskChange={onTaskChange} />
+          </div>
+          <aside className="ws-side">
+            <SessionLog sessions={shown} tasks={names} selectedId={selection.selectedId} onSelect={(id) => selection.select(id, 'list')} />
+            <details className="ws-week"><summary>This week</summary><WeekGrid sessions={stable.current} now={model.now} /></details>
+          </aside>
+        </main>
+        <CoachMark tour={tour} />
+        <SettingsPanel open={settings} onClose={() => setSettings(false)} onChanged={s.refresh} view={mode.mode} onView={mode.setPreferred} />
       </div>
-      <header className="ws-top">
-        <div className="ws-brand"><span aria-hidden="true" className="ws-logo" />Bloom</div>
-        {nav}
-        <Chips world={world} />
-      </header>
-      <h1 className="ws-title">Grow your island, one session at a time.</h1>
-      {up && (
-        <div role="status" className="ws-toast">
-          <p>Level {up.to}: {up.unlocked.map((u) => u.label).join(', ') || 'new tile'} unlocked</p>
-          <button type="button" onClick={world.dismissLevelUp}>Nice</button>
-        </div>
-      )}
-      {!listed && <PlantList world={world} />}
-      <div className="ws-tray">
-        <FocusScreen embedded state={state} onStart={onStart} onCancel={world.giveUp} spec={spec} debug={debug}
-          durationMs={world.durationMs || undefined} onTaskChange={onTaskChange} />
-      </div>
-    </div>
+    </WorldProvider>
   )
 }
