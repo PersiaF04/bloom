@@ -2,17 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Session, StorageError, TimerState } from '../contracts'
 import { loadSessions, saveSession } from '../storage'
 import { initialPhase, timerReducer, type PhaseEvent, type TimerPhase } from '../timer'
-
 export interface FocusOptions {
   now?: () => number
   debug?: boolean
   tickMs?: number
-  /** Seed source for new sessions. */
   seed?: () => number
 }
-
 export interface FocusError { error: StorageError; message: string }
-
 export function useFocus(opts: FocusOptions = {}) {
   const { now = Date.now, debug = false, tickMs = 250, seed = () => Math.floor(Math.random() * 2 ** 31) } = opts
   const [phase, setPhase] = useState<TimerPhase>(initialPhase)
@@ -24,13 +20,11 @@ export function useFocus(opts: FocusOptions = {}) {
   const pausedAtRef = useRef<number | null>(null)
   const optsRef = useRef({ now, seed })
   optsRef.current = { now, seed }
-
   useEffect(() => {
     const r = loadSessions()
     if (r.ok) setSessions(r.value)
-    else setError({ error: r.error, message: r.message })
+    else setError(r)
   }, [])
-
   const apply = useCallback((event: PhaseEvent) => {
     const prev = phaseRef.current
     const next = timerReducer(prev, event)
@@ -47,17 +41,15 @@ export function useFocus(opts: FocusOptions = {}) {
       }
       const saved = saveSession(s)
       if (saved.ok) setSessions((list) => [...list, s])
-      else setError({ error: saved.error, message: saved.message })
+      else setError(saved)
     }
   }, [])
-
   const running = phase.status === 'running' && !paused
   useEffect(() => {
     if (!running) return
     const id = setInterval(() => apply({ type: 'tick', at: optsRef.current.now() }), tickMs)
     return () => clearInterval(id)
   }, [running, tickMs, apply])
-
   const start = useCallback((minutes: number) => {
     minutesRef.current = minutes
     pausedAtRef.current = null
@@ -65,13 +57,11 @@ export function useFocus(opts: FocusOptions = {}) {
     setError(null)
     apply({ type: 'start', at: optsRef.current.now(), minutes, debug })
   }, [apply, debug])
-
   const pause = useCallback(() => {
     if (phaseRef.current.status !== 'running' || pausedAtRef.current !== null) return
     pausedAtRef.current = optsRef.current.now()
     setPaused(true)
   }, [])
-
   const resume = useCallback(() => {
     const p = phaseRef.current
     if (pausedAtRef.current === null || p.startedAt === null) return
@@ -81,13 +71,11 @@ export function useFocus(opts: FocusOptions = {}) {
     setPhase(shifted)
     setPaused(false)
   }, [])
-
   const cancel = useCallback(() => {
     pausedAtRef.current = null
     setPaused(false)
     apply({ type: 'abandon', at: optsRef.current.now() })
   }, [apply])
-
   const state: TimerState = {
     status: phase.status === 'running' ? (paused ? 'paused' : 'running') : phase.status === 'finished' ? 'done' : 'idle',
     minutes: minutesRef.current,
