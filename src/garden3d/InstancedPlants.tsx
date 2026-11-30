@@ -1,9 +1,10 @@
 import { useLayoutEffect, useMemo, useRef, type ReactElement } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Color, Matrix4, Object3D, type InstancedMesh } from 'three'
+import { Color, Frustum, Matrix4, Object3D, Sphere, Vector3, type InstancedMesh } from 'three'
 import type { Placement, Plant3DSpec } from '../wave2/contracts'
 import { buildInstances, type Group, type Shape } from './instances'
 import type { PlantFrame } from './usePlantMotion'
+import { chunkGroups, detailVisible, type Chunk } from './lod'
 
 export type Frame = PlantFrame & { drop?: number } // drop: explicit fall height; omitted = derived from undersize
 export type FrameRef = { current: ReadonlyMap<string, Frame> | null } // motion frames: a ref, never React state
@@ -33,12 +34,18 @@ const GEOMETRY: Record<Shape, ReactElement> = {
 /** The session owning a picked instance (raycast instanceId), or null. */
 export const pickOwner = (g: OwnedGroup, instanceId?: number): string | null => (instanceId === undefined ? null : g.owners[instanceId]?.sessionId ?? null)
 export type PickFn = (sessionId: string) => void
-const dummy = new Object3D(), tint = new Color()
-function GroupMesh({ group, frames, onPick }: { group: OwnedGroup; frames?: FrameRef; onPick?: PickFn }) {
+const dummy = new Object3D(), tint = new Color(), frustum = new Frustum(), pv = new Matrix4(), ctr = new Vector3()
+function GroupMesh({ group, frames, onPick }: { group: Chunk; frames?: FrameRef; onPick?: PickFn }) {
   const ref = useRef<InstancedMesh>(null), base = useRef<Matrix4[]>([]), applied = useRef<unknown>(null)
-  useFrame(() => { // base transform x latest sway/grow frame, only when either changed
+  const shown = useRef(true)
+  useFrame(({ camera }) => { // base transform x latest sway/grow frame, only when changed and in view
     const m = ref.current, f = frames?.current
-    if (!m || f === applied.current) return
+    if (!m) return
+    const s = group.sphere
+    ctr.set(s.x, s.y, s.z)
+    if (group.detail) m.visible = shown.current = detailVisible(camera.position.distanceTo(ctr), shown.current)
+    frustum.setFromProjectionMatrix(pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
+    if (!m.visible || !frustum.intersectsSphere(m.boundingSphere!) || f === applied.current) return // culled: refresh when back in view
     group.owners.forEach((o, n) => { const fr = f?.get(o.sessionId); m.setMatrixAt(n, fr ? motionMatrix(o.x, o.z, fr, mat).multiply(base.current[n]) : base.current[n]) })
     m.instanceMatrix.needsUpdate = true
     applied.current = f
@@ -55,6 +62,7 @@ function GroupMesh({ group, frames, onPick }: { group: OwnedGroup; frames?: Fram
       m.setColorAt(n, tint.setHex(i.color))
     })
     m.count = group.instances.length
+    m.boundingSphere = new Sphere(new Vector3(group.sphere.x, group.sphere.y, group.sphere.z), group.sphere.r) // conservative, covers sway/grow
     applied.current = base // stale: rewrite on the next frame
     if (m.instanceColor) m.instanceColor.needsUpdate = true
   }, [group])
@@ -69,6 +77,6 @@ function GroupMesh({ group, frames, onPick }: { group: OwnedGroup; frames?: Fram
 
 /** One InstancedMesh per species/part: draw calls scale with species, not with sessions. */
 export function InstancedPlants({ plants, placements, wilted, frames, onPick }: { plants: Plant3DSpec[]; placements: Placement[]; wilted?: ReadonlySet<string>; frames?: FrameRef; onPick?: PickFn }) {
-  const groups = useMemo(() => ownedGroups(plants, placements, wilted), [plants, placements, wilted])
+  const groups = useMemo(() => chunkGroups(ownedGroups(plants, placements, wilted)), [plants, placements, wilted])
   return <group>{groups.map((g) => <GroupMesh key={g.key} group={g} frames={frames} onPick={onPick} />)}</group>
 }
