@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { Session, TimerProps } from '../contracts'
 import { FocusScreen } from '../focus/FocusScreen'
 import { GardenViewport } from '../garden/GardenViewport'
@@ -21,6 +21,8 @@ import './screen.css'
 export interface WorldScreenProps { world: WorldSession; debug?: boolean; nav?: ReactNode; onTaskChange?: (task: string) => void; viewport?: (sessions: Session[]) => ReactNode; share?: ReactNode }
 const asSession = (p: WorldPlant): Session => ({ id: p.id, minutes: p.minutes, startedAt: p.at - p.minutes * 6e4, finishedAt: p.at, seed: p.spec.spec.seed })
 const hm = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`)
+/** The floating log starts open on desktop and closed on phones, where it would cover the island. */
+const wideScreen = () => typeof window === 'undefined' || !window.matchMedia || window.matchMedia('(min-width: 901px)').matches
 const when = (ms: number) => new Date(ms).toLocaleDateString(undefined, { dateStyle: 'medium' })
 
 /** HUD chips counted from earned sessions only (the model's progression never counts samples). */
@@ -52,7 +54,8 @@ function PlantList({ world }: { world: WorldSession }) {
 export function WorldScreen({ world: s, debug = false, nav, onTaskChange, viewport, share }: WorldScreenProps) {
   const mode = useGardenMode()
   const root = useRef<HTMLDivElement>(null), insets = useHudInsets(root)
-  const [settings, setSettings] = useState(false), tour = useTour()
+  const [settings, setSettings] = useState(false), tour = useTour(), [logOpen] = useState(wideScreen)
+  const hud = { '--hud-top': `${insets.top}px`, '--hud-bottom': `${insets.bottom}px` } as CSSProperties
   const { model, selection, replay, state } = s
   const spec = useMemo(() => generatePlantSpec(state.startedAt ?? 0, state.minutes || 25, 12), [state.startedAt, state.minutes])
   const shown = model.plants.filter((p) => p.kind === 'session' || p.kind === 'sample').map(asSession)
@@ -67,7 +70,7 @@ export function WorldScreen({ world: s, debug = false, nav, onTaskChange, viewpo
   }, [state.status, s.handle])
   return (
     <WorldProvider value={s}>
-      <div ref={root} className="ws" data-testid="world-screen" data-status={state.status}>
+      <div ref={root} className="ws" style={insets.top || insets.bottom ? hud : undefined} data-testid="world-screen" data-status={state.status}>
         <header className="ws-top">
           <p className="ws-brand">Bloom</p>
           {nav}
@@ -98,7 +101,7 @@ export function WorldScreen({ world: s, debug = false, nav, onTaskChange, viewpo
               onStart={((m: number) => s.start(m)) as TimerProps['onStart']} onCancel={s.giveUp} onTaskChange={onTaskChange} />
           </div>
           <aside className="ws-side">
-            <SessionLog sessions={shown} tasks={names} selectedId={selection.selectedId} onSelect={(id) => selection.select(id, 'list')} />
+            <SessionLog defaultOpen={logOpen} sessions={shown} tasks={names} selectedId={selection.selectedId} onSelect={(id) => selection.select(id, 'list')} />
             <details className="ws-week"><summary>This week</summary><WeekGrid sessions={stable.current} now={model.now} /></details>
           </aside>
         </main>
