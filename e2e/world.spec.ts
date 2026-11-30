@@ -37,6 +37,9 @@ test.describe('3D world on /', () => {
   })
 
   test('a 1-min debug session started from the seed tray grows a plant in the world', async ({ page }, info) => {
+    const errors: string[] = [] // the main flow must not throw (e.g. a drei <Html> portal torn down mid-commit)
+    page.on('pageerror', (e) => errors.push(e.message))
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
     await page.goto('/?debug=1')
     await ready(page)
     await page.getByLabel('What are you working on?').fill('Write the intro')
@@ -51,9 +54,12 @@ test.describe('3D world on /', () => {
     await expect(page.getByRole('listitem', { name: /^Plant, .* · 1 min$/ })).toHaveCount(1)
     await expect(page.locator('canvas')).toHaveCount(1) // still the 3D world, not the fallback
     await page.screenshot({ path: info.outputPath('after-session.png') })
+    await page.getByRole('link', { name: 'Garden' }).click()
+    await page.goBack()
     await page.reload()
     await ready(page)
     await expect(stats).toContainText('1 plant')
+    expect(errors).toEqual([])
   })
 
   for (const [name, viewport] of [['desktop', { width: 1440, height: 900 }], ['mobile', { width: 390, height: 844 }]] as const) {

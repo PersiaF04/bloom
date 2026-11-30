@@ -2,10 +2,13 @@ import type { Bounds, WorldModel } from '../contracts'
 import { easeBounce } from '../../garden3d/motion'
 
 /** Pond-green ground (oklch 0.4 0.075 170) lifted for daylight, wood for signs; original chunky palette. */
-export const TILE_COLORS = { grass: '#74b04f', water: '#3f8fa6', wood: '#a07040', plank: '#c79a5e' } as const
+export const TILE_COLORS = { grass: '#74b04f', water: '#3f8fa6', wood: '#a07040', plank: '#c79a5e', ink: '#3d2410' } as const
 export const RISE_MS = 900
 export const RISE_DEPTH = 0.6
 export interface Tile { key: string; x: number; z: number; ring: number } // ring 0 = inside a district; k = k-th unlocked ring
+
+/** Font size (px on a 384x128 plank canvas) so a week label fits on one line: 'Week of Sep 28' is the longest. */
+export const signText = (label: string) => ({ size: Math.min(64, Math.floor(600 / Math.max(1, label.length))) })
 
 export const tileKey = (x: number, z: number) => `${x},${z}`
 
