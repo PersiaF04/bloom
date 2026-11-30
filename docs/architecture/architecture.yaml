@@ -1,11 +1,11 @@
-# Wave-2 TARGET architecture (today: timer, sessions, 2D garden, share; rest planned); at: [column, row] places boxes.
+# Wave-3 architecture: 3D world, camera, progression, audio, PWA, settings and onboarding on top of wave 2 (kind=hack: no backend, sign-in, payments or analytics); at: [column, row] places boxes.
 elements:
   - {id: user, kind: person, name: Focuser, desc: Person who focuses and grows plants, at: [0, 1]}
   - {id: bloom, kind: system, name: Bloom, desc: Focus timer that grows a garden}
   - {id: app, kind: container, parent: bloom, name: Browser app, desc: React 19 + Vite single page app, at: [1, 1]}
-  - {id: store, kind: container, parent: bloom, name: Browser storage, desc: localStorage for sessions and preferences, at: [4, 1]}
+  - {id: store, kind: container, parent: bloom, name: Browser storage, desc: localStorage for sessions, preferences and backup, at: [4, 1]}
   - {id: vercel, kind: external, name: Vercel, desc: Hosts production and PR previews, at: [1, 0]}
-  - {id: ci, kind: external, name: GitHub Actions CI, desc: Typecheck, lint, tests, e2e, at: [0, 0]}
+  - {id: ci, kind: external, name: GitHub Actions CI, desc: "Typecheck, lint, tests, e2e", at: [0, 0]}
   - {id: hud, kind: component, parent: app, name: HUD, desc: Stat chips, session log and week grid, at: [2, 0]}
   - {id: timer, kind: component, parent: app, name: Timer, desc: Seed tray and focus countdown, at: [2, 1]}
   - {id: prefs, kind: component, parent: app, name: Capability and preferences, desc: Chooses 2D or 3D and remembers the toggle, at: [2, 2]}
@@ -13,6 +13,13 @@ elements:
   - {id: garden2d, kind: component, parent: app, name: 2D renderer, desc: SVG garden and fallback, at: [3, 2]}
   - {id: garden3d, kind: component, parent: app, name: 3D renderer, desc: Lazy R3F island with plants and pins, at: [3, 0]}
   - {id: share, kind: component, parent: app, name: Share and export, desc: Exports the garden as PNG, at: [4, 2]}
+  - {id: world, kind: component, parent: app, name: World model, desc: Pure layout in districts by week, growth, decorations, at: [4, 0]}
+  - {id: camera, kind: component, parent: app, name: World camera, desc: Damped pan, zoom, home and focus rig, at: [5, 0]}
+  - {id: progression, kind: component, parent: app, name: Progression, desc: XP, levels and unlocks from earned sessions only, at: [5, 1]}
+  - {id: settings, kind: component, parent: app, name: Settings and backup, desc: Sound and motion prefs, JSON export and import, reset, at: [5, 2]}
+  - {id: audio, kind: component, parent: app, name: Audio, desc: Generated WebAudio sounds, off until opted in, at: [2, 3]}
+  - {id: pwa, kind: component, parent: app, name: PWA, desc: Manifest and service worker for offline install, at: [3, 3]}
+  - {id: onboarding, kind: component, parent: app, name: Onboarding, desc: Sample garden and three-step coach mark, at: [4, 3]}
 relationships:
   - {from: user, to: hud, label: Starts a seed packet}
   - {from: vercel, to: app, label: Serves the bundle}
@@ -29,7 +36,24 @@ relationships:
   - {from: hud, to: garden2d, label: Hosts}
   - {from: share, to: garden3d, label: Captures canvas}
   - {from: share, to: garden2d, label: Captures SVG}
+  - {from: user, to: bloom, label: Focuses and builds a garden}
+  - {from: vercel, to: bloom, label: Serves the bundle}
+  - {from: ci, to: bloom, label: Gates deploys}
+  - {from: sessions, to: world, label: Feeds layout and growth}
+  - {from: world, to: garden3d, label: Plants and districts to render}
+  - {from: camera, to: garden3d, label: Drives the view}
+  - {from: hud, to: camera, label: Home and focus}
+  - {from: share, to: camera, label: Captures from home view}
+  - {from: sessions, to: progression, label: Earned sessions only}
+  - {from: progression, to: hud, label: Level chip and toast}
+  - {from: progression, to: world, label: Unlocks decorations}
+  - {from: prefs, to: settings, label: Motion keeps calm 3D}
+  - {from: settings, to: store, label: Preferences and backup}
+  - {from: settings, to: audio, label: Sound opt-in}
+  - {from: audio, to: hud, label: Plant, bloom and level-up sounds}
+  - {from: onboarding, to: world, label: Sample garden until first session}
+  - {from: pwa, to: vercel, label: Caches the bundle for offline}
 views:
   - {id: context, title: System context, include: [user, bloom, vercel, ci]}
   - {id: container, title: Containers, include: [user, app, store, vercel, ci]}
-  - {id: component, title: Components of the browser app, include: [user, hud, timer, prefs, sessions, garden2d, garden3d, share, store]}
+  - {id: component, title: Components of the browser app, include: [user, hud, timer, prefs, sessions, garden2d, garden3d, share, world, camera, progression, settings, audio, pwa, onboarding, store]}
