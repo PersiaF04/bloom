@@ -1,25 +1,32 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { GardenProps } from '../contracts'
 import { Button } from '../ui/Button'
 import { Panel } from '../ui/Panel'
 import { GardenPreview } from '../garden/GardenScreen'
 import { DEMO_LABEL, demoSessions, withoutDemo } from '../garden/samples'
+import { composeGarden } from './composeGarden'
 import { canCopyPng, copyPng, downloadPng, renderGardenPng } from './export'
 
 export interface ShareScreenProps extends GardenProps {
   firstRun?: boolean
   onBack?: () => void
   render?: (card: HTMLElement) => Promise<Blob>
+  /** Optional world capture (home-view PNG). Composed with focus time; without it the 2D card export is used. */
+  capture?: () => Promise<Blob>
 }
 
 type Preview = { status: 'rendering' } | { status: 'ready'; blob: Blob; url: string } | { status: 'error'; message: string }
 const msg = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong.')
 
-export function ShareScreen({ sessions, firstRun = false, onBack, render = renderGardenPng }: ShareScreenProps) {
+export function ShareScreen({ sessions, firstRun = false, onBack, render: renderCard = renderGardenPng, capture }: ShareScreenProps) {
   const earned = withoutDemo(sessions)
   const sample = firstRun && earned.length === 0
   const shown = sample ? demoSessions : sessions
   const minutes = sample ? 0 : earned.reduce((sum, s) => sum + s.minutes, 0)
+  const render = useMemo(
+    () => (capture ? () => composeGarden(capture, { sessions: earned, sample }) : renderCard),
+    [capture, renderCard, shown],
+  )
   const cardRef = useRef<HTMLDivElement>(null)
   const [preview, setPreview] = useState<Preview>({ status: 'rendering' })
   const [attempt, setAttempt] = useState(0)
