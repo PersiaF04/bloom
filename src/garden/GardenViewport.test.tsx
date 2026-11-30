@@ -1,0 +1,52 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { fixtureAbandoned, fixtureSessions } from '../wave2/fixtures'
+import type { IslandProps } from '../wave2/contracts'
+import { GardenViewport } from './GardenViewport'
+
+const Ok = (p: IslandProps) => <div data-testid="fake-3d">{p.plants.length} plants</div>
+const Boom = (): never => { throw new Error('renderer exploded') }
+const mode = (m: '2d' | '3d', setPreferred = vi.fn()) => ({ mode: m, message: null, setPreferred })
+
+describe('GardenViewport', () => {
+  it('loads the injected renderer behind a loading state when 3D is allowed', async () => {
+    render(<GardenViewport sessions={fixtureSessions} mode={mode('3d')} loadRenderer={async () => ({ default: Ok })} />)
+    expect(screen.getByRole('status').textContent).toMatch(/Growing/)
+    expect(await screen.findByTestId('fake-3d')).toBeTruthy()
+  })
+  it('does not load 3D and explains why when the mode is 2D', () => {
+    const load = vi.fn()
+    render(<GardenViewport sessions={fixtureSessions} mode={{ ...mode('2d'), message: 'Showing the 2D garden, as you chose.' }} loadRenderer={load} />)
+    expect(load).not.toHaveBeenCalled()
+    expect(screen.getByText(/as you chose/)).toBeTruthy()
+    expect(screen.getAllByRole('listitem').length).toBe(fixtureSessions.length)
+  })
+  it('remembers the toggle choice', () => {
+    const set = vi.fn()
+    render(<GardenViewport sessions={fixtureSessions} mode={mode('2d', set)} />)
+    fireEvent.click(screen.getByRole('button', { name: '3D' }))
+    expect(set).toHaveBeenCalledWith('3d')
+  })
+  it('falls back to 2D when the renderer throws', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    render(<GardenViewport sessions={fixtureSessions} mode={mode('3d')} loadRenderer={async () => ({ default: Boom })} />)
+    expect(await screen.findByText(/could not start/)).toBeTruthy()
+    expect(screen.getAllByRole('listitem').length).toBe(fixtureSessions.length)
+  })
+  it('falls back to 2D when the import fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    render(<GardenViewport sessions={fixtureSessions} mode={mode('3d')} loadRenderer={() => Promise.reject(new Error('chunk 404'))} />)
+    expect(await screen.findByText(/could not start/)).toBeTruthy()
+  })
+  it('falls back to 2D on WebGL context loss', async () => {
+    render(<GardenViewport sessions={fixtureSessions} mode={mode('3d')} loadRenderer={async () => ({ default: Ok })} />)
+    const el = await screen.findByTestId('fake-3d')
+    el.dispatchEvent(new Event('webglcontextlost'))
+    await waitFor(() => expect(screen.getByText(/could not start/)).toBeTruthy())
+  })
+  it('lists abandoned stems separately from plants', () => {
+    render(<GardenViewport sessions={fixtureSessions} abandoned={[fixtureAbandoned]} mode={mode('2d')} />)
+    expect(screen.getByText('Abandoned stems')).toBeTruthy()
+    expect(screen.getAllByRole('listitem').length).toBe(fixtureSessions.length + 1)
+  })
+})

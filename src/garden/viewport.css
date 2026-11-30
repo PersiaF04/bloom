@@ -1,0 +1,11 @@
+.gv-toggle { display: inline-flex; gap: .25rem; padding: .25rem; border: 2px solid var(--color-rule); border-radius: var(--radius-m); background: var(--color-white); }
+.gv-toggle button { padding: .375rem 1rem; border: 0; border-radius: var(--radius-s); background: transparent; color: var(--color-ink); font: 500 1rem var(--font-sans); cursor: pointer; }
+.gv-toggle button[aria-pressed='true'] { background: var(--color-coin); color: var(--color-on-coin); }
+.gv-toggle button:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.gv-stage { min-height: 20rem; border-radius: var(--radius-l); background: var(--color-ground); color: var(--color-ink-on-ground); }
+.gv-loading { display: grid; place-items: center; min-height: 20rem; animation: gv-pulse 1.4s var(--ease-out) infinite alternate; }
+.gv-note { margin: 0; color: var(--color-ink); }
+.gv-abandoned { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: .5rem; }
+.gv-abandoned li { padding: .25rem .75rem; border: 2px dashed var(--color-rule); border-radius: var(--radius-s); }
+@keyframes gv-pulse { from { opacity: .55; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .gv-loading { animation: none; } }
