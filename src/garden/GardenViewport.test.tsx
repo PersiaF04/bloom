@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fixtureAbandoned, fixtureSessions } from '../wave2/fixtures'
 import type { IslandProps } from '../wave2/contracts'
 import { PREFERENCES_KEY, type WorldModel } from '../world/contracts'
-import { GardenViewport, type WorldCanvasProps } from './GardenViewport'
+import { GardenViewport } from './GardenViewport'
 
 const Ok = (p: IslandProps) => <div data-testid="fake-3d">{p.plants.length} plants</div>
 const Boom = (): never => { throw new Error('renderer exploded') }
@@ -52,7 +52,7 @@ describe('GardenViewport', () => {
   })
   describe('world mode', () => {
     const world = { summary: '3 plants across 1 week.' } as unknown as WorldModel
-    const World = (p: WorldCanvasProps) => <div data-testid="fake-world">{String(p.reducedMotion)}</div>
+    const World = (p: { reducedMotion?: boolean }) => <div data-testid="fake-world">{String(p.reducedMotion)}</div>
     afterEach(() => { localStorage.clear(); vi.unstubAllGlobals() })
     it('lazy-loads the world canvas behind the loading state and shows the summary', async () => {
       const load = vi.fn(async () => ({ default: World }))

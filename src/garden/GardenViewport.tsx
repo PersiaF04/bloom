@@ -1,7 +1,8 @@
-import { lazy, Suspense, useMemo, useState, type ComponentType, type Ref } from 'react'
+import { lazy, Suspense, useMemo, useState, type ComponentType } from 'react'
 import type { AbandonedAttempt, IslandProps, GardenMode } from '../wave2/contracts'
 import type { Session } from '../contracts'
-import type { ReplayState, Selection, WorldHandle, WorldModel } from '../world/contracts'
+import type { Selection, WorldHandle, WorldModel } from '../world/contracts'
+import type { WorldCanvasProps } from '../world/WorldCanvas'
 import { usePreferences } from '../settings/preferences'
 import { plant3dSpec } from '../garden3d/spec'
 import { placeSessions } from '../garden3d/placement'
@@ -14,10 +15,6 @@ type Renderer = ComponentType<IslandProps>
 /** The only reference to the Three code: a dynamic import, so it stays in its own chunk. */
 const loadGarden3D = (): Promise<{ default: Renderer }> => import('../garden3d/Garden3D')
 
-/** What the lazy WorldCanvas accepts; mirrors src/world/WorldCanvas.tsx. */
-export interface WorldCanvasProps {
-  world: WorldModel; reducedMotion: boolean; selection?: Selection; replay?: ReplayState; handleRef?: Ref<WorldHandle | null>
-}
 type WorldRenderer = ComponentType<WorldCanvasProps>
 /** Separate dynamic import so Three stays out of the eager bundle. */
 const loadWorldCanvas = (): Promise<{ default: WorldRenderer }> => import('../world/WorldCanvas')
@@ -26,8 +23,8 @@ export interface GardenViewportProps {
   /** Optional world mode: when `world` is given the world canvas replaces Garden3D. */
   world?: WorldModel
   selection?: Selection
-  replay?: ReplayState
-  handleRef?: Ref<WorldHandle | null>
+  /** Receives the camera/capture handle once a frame has rendered. */
+  onReady?: (h: WorldHandle) => void
   loadWorld?: () => Promise<{ default: WorldRenderer }>
   sessions: Session[]
   abandoned?: AbandonedAttempt[]
@@ -40,11 +37,11 @@ const when = (ms: number) => new Date(ms).toLocaleDateString(undefined, { dateSt
 
 const loadingCopy = <p role="status" className="gv-stage gv-loading">Growing your 3D garden…</p>
 
-function WorldStage({ props, reducedMotion }: { props: Pick<GardenViewportProps, 'world' | 'selection' | 'replay' | 'handleRef' | 'loadWorld'>; reducedMotion: boolean }) {
+function WorldStage({ props, reducedMotion }: { props: Pick<GardenViewportProps, 'world' | 'selection' | 'onReady' | 'loadWorld'>; reducedMotion: boolean }) {
   const World = useMemo(() => lazy(props.loadWorld ?? loadWorldCanvas), [props.loadWorld])
   return (
     <Suspense fallback={loadingCopy}>
-      <World world={props.world!} reducedMotion={reducedMotion} selection={props.selection} replay={props.replay} handleRef={props.handleRef} />
+      <World model={props.world!} reducedMotion={reducedMotion} selection={props.selection} onReady={props.onReady} />
     </Suspense>
   )
 }
