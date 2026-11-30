@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { cleanText, isTeamCode, parseCursor, parseJoin, parsePlant } from './validate'
 
 const NOW = Date.UTC(2026, 10, 30, 12)
-const plant = { memberId: 'm-1', sessionId: 's-1', minutes: 25, species: 'bush', hue: 120, at: NOW - 1000 }
+const plant = { memberId: 'm-1', secret: 'S'.repeat(43), sessionId: 's-1', minutes: 25, species: 'bush', hue: 120, at: NOW - 1000 }
 
 describe('team input validation', () => {
   it('accepts only 10-char codes from the alphabet', () => {
@@ -35,7 +35,7 @@ describe('team input validation', () => {
     ['NaN minutes', { minutes: NaN }], ['Infinity hue', { hue: Infinity }], ['fractional minutes', { minutes: 2.5 }],
     ['zero minutes', { minutes: 0 }], ['too many minutes', { minutes: 241 }], ['hue 360', { hue: 360 }],
     ['negative hue', { hue: -1 }], ['string minutes', { minutes: '25' }], ['unknown species', { species: 'cactus' }],
-    ['future at', { at: NOW + 2 * 86_400_000 }], ['ancient at', { at: 0 }], ['bad member id', { memberId: 'a b' }],
+    ['future at', { at: NOW + 2 * 86_400_000 }], ['ancient at', { at: 0 }], ['bad member id', { memberId: 'a b' }], ['missing secret', { secret: undefined }], ['short secret', { secret: 'abc' }],
     ['long session id', { sessionId: 'x'.repeat(65) }], ['extra key', { displayName: 'Mallory' }], ['non-bool share', { shareTask: 'yes' }],
   ])('rejects %s', (_, patch) => {
     expect(parsePlant({ ...plant, ...patch }, NOW)).toBeNull()
