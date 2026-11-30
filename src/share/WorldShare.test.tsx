@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { WorldShare } from './WorldShare'
 import { WorldProvider, type WorldContextValue } from '../world/context'
 import type { WorldHandle } from '../world/contracts'
@@ -28,5 +28,27 @@ describe('WorldShare', () => {
   it('falls back to the 2D card export when no world is live and never captures', async () => {
     wrap(null)
     expect(await screen.findByAltText(/preview/i)).toBeInTheDocument()
+  })
+})
+
+describe('WorldShare time-lapse controls', () => {
+  it('records, offers a download, and locks replay while busy', async () => {
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:v'), revokeObjectURL: vi.fn() }))
+    const rec = await import('./recordReplay')
+    let done!: (r: Awaited<ReturnType<typeof rec.recordReplay>>) => void
+    vi.spyOn(rec, 'recordReplay').mockReturnValue(new Promise((r) => { done = r }))
+    const busy = vi.fn()
+    const capturePng = vi.fn().mockResolvedValue(png)
+    const value = { handle: { current: { capturePng } }, replay: {} } as unknown as WorldContextValue
+    render(<WorldProvider value={value}><WorldShare sessions={worldSessions(3)} onBusyChange={busy} /></WorldProvider>)
+    await screen.findByAltText(/preview/i)
+    fireEvent.click(screen.getByTestId('share-record'))
+    expect(await screen.findByText(/recording the time-lapse/i)).toBeInTheDocument()
+    expect(screen.getByTestId('share-record')).toBeDisabled()
+    expect(busy).toHaveBeenLastCalledWith(true)
+    done({ kind: 'png', blob: png })
+    expect(await screen.findByText(/can't record video/i)).toBeInTheDocument()
+    expect(screen.getByTestId('share-download')).toHaveTextContent('Download PNG')
+    expect(busy).toHaveBeenLastCalledWith(false)
   })
 })
