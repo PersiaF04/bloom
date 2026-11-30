@@ -1,49 +1,55 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Object3D, type InstancedMesh } from 'three'
-import type { Bounds, WorldPlant } from '../contracts'
-import { planCreatures, poseAt, type Creature } from './paths'
+import type { Bounds, CameraTarget, Decoration, WorldPlant } from '../contracts'
+import { CRITTERS, habitat, pose, spawn, step, type Agent, type Kind } from './brain'
+import { creatureGeometry } from './models'
 
-const LOOK = { bee: ['#f6c945', 0.12, 0.1], butterfly: ['#e0913a', 0.3, 0.03], bird: ['#7f98a8', 0.35, 0.3] } as const
+const KINDS: Kind[] = ['bee', 'butterfly', 'bird', ...CRITTERS]
 const dummy = new Object3D()
+interface Props { plants: WorldPlant[]; decorations?: Decoration[]; bounds: Bounds; reducedMotion: boolean; target?: () => CameraTarget | null }
 
-/** One shared box geometry per kind, instanced; poses are written in useFrame, no React state per frame. */
-export function Creatures({ plants, bounds, reducedMotion }: { plants: WorldPlant[]; bounds: Bounds; reducedMotion: boolean }) {
-  const list = useMemo(() => planCreatures(plants, bounds), [plants, bounds])
+/** Wildlife driven by the pure brain: one instanced mesh per kind, poses written in useFrame, no React state per frame. */
+export function Creatures({ plants, decorations = [], bounds, reducedMotion, target }: Props) {
+  const h = useMemo(() => habitat(plants, decorations, bounds), [plants, decorations, bounds])
+  const agents = useRef<Agent[]>([])
   const byKind = useMemo(() => {
-    const g: Record<Creature['kind'], Creature[]> = { bee: [], butterfly: [], bird: [] }
-    for (const c of list) g[c.kind].push(c)
-    return g
-  }, [list])
-  const refs = useRef<Partial<Record<Creature['kind'], InstancedMesh | null>>>({})
-  const write = (t: number) => {
-    for (const kind of Object.keys(LOOK) as Creature['kind'][]) {
-      const m = refs.current[kind]
-      if (!m) continue
-      byKind[kind].forEach((c, i) => {
-        const p = poseAt(c, t, reducedMotion)
-        dummy.position.set(p.x, p.y, p.z)
-        dummy.rotation.set(0, p.yaw, kind === 'butterfly' ? Math.sin(t * 14 + c.phase) * 0.4 * (reducedMotion ? 0 : 1) : 0)
-        dummy.updateMatrix()
-        m.setMatrixAt(i, dummy.matrix)
-      })
-      m.instanceMatrix.needsUpdate = true
-    }
-  }
-  useLayoutEffect(() => write(0), [byKind, reducedMotion])
-  useFrame(({ clock }) => { if (!reducedMotion) write(clock.elapsedTime) })
+    agents.current = spawn(h, plants.length)
+    return KINDS.map((k) => agents.current.flatMap((a, i) => (a.kind === k ? [i] : [])))
+  }, [h, plants.length])
+  const meshes = useRef<(InstancedMesh | null)[]>([])
+  const taps = useRef(new Set<number>())
+  const write = () => KINDS.forEach((_, k) => {
+    const m = meshes.current[k]
+    if (!m) return
+    byKind[k].forEach((ai, i) => {
+      const a = agents.current[ai], p = pose(a)
+      dummy.position.set(p.x, p.y, p.z)
+      dummy.rotation.set(a.mode === 'move' && a.kind === 'bird' ? -0.2 : 0, p.yaw, 0)
+      const s = a.mode === 'away' ? 0 : 1
+      dummy.scale.set(s * (1 - 0.6 * Math.abs(p.flap) * (a.kind === 'butterfly' ? 1 : 0.4)), s, s)
+      dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix)
+    })
+    m.instanceMatrix.needsUpdate = true
+  })
+  useLayoutEffect(write, [byKind])
+  useFrame((_, delta) => {
+    if (reducedMotion) return
+    const t = target?.(), dt = Math.min(delta, 0.1)
+    agents.current = agents.current.map((a, i) => step(a, h, dt, {
+      near: !!t && Math.hypot(a.to.x - t.x, a.to.z - t.z) < 2.5, tapped: taps.current.has(i) }))
+    taps.current.clear()
+    write()
+  })
   return (
     <group>
-      {(Object.keys(LOOK) as Creature['kind'][]).map((kind) => {
-        const n = byKind[kind].length
-        const [color, w, d] = LOOK[kind]
-        return n === 0 ? null : (
-          <instancedMesh key={`${kind}${n}`} ref={(m) => { refs.current[kind] = m }} args={[undefined, undefined, n]} frustumCulled={false}>
-            <boxGeometry args={[w, w * 0.6, d + 0.15]} />
-            <meshStandardMaterial color={color} flatShading />
-          </instancedMesh>
-        )
-      })}
+      {KINDS.map((kind, k) => byKind[k].length === 0 ? null : (
+        <instancedMesh key={`${kind}${byKind[k].length}`} ref={(m) => { meshes.current[k] = m }} args={[creatureGeometry(kind), undefined, byKind[k].length]}
+          frustumCulled={false} castShadow
+          onPointerDown={CRITTERS.includes(kind) ? (e) => { if (e.instanceId == null) return; e.stopPropagation(); taps.current.add(byKind[k][e.instanceId]) } : undefined}>
+          <meshStandardMaterial vertexColors flatShading roughness={0.8} />
+        </instancedMesh>
+      ))}
     </group>
   )
 }
