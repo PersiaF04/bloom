@@ -1,0 +1,11 @@
+.week { display: grid; grid-template-columns: 4fr 8fr; gap: 3rem; max-width: 76rem; margin: 0 auto; padding: 4rem 1.5rem 6rem; align-items: start; }
+.week h2 { font-size: clamp(2rem, 1.4rem + 2vw, 3rem); line-height: 1.02; margin: 0 0 1rem; }
+.week p { margin: 0 0 .75rem; max-width: 26rem; }
+.week-grid { border-collapse: separate; border-spacing: 6px; width: 100%; }
+.week-grid th { font-size: .8125rem; font-weight: 500; text-align: left; padding: 0 4px; }
+.week-grid td { background: var(--color-ground-2); height: 3.6rem; border-radius: var(--radius-s); text-align: center; vertical-align: middle; }
+.week-grid td.has { background: var(--color-ground); outline: 2px solid var(--color-rule); }
+.dot { display: inline-block; width: 1.1rem; height: 1.1rem; margin: 0 2px; border-radius: 50%; background: var(--color-coin); border: 2px solid var(--color-ink); }
+.dot.wilt { background: none; border-style: dashed; border-color: var(--color-rule); }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+@media (max-width: 900px) { .week { grid-template-columns: minmax(0, 1fr); padding: 3rem .75rem 4rem; gap: 1.5rem; } }
