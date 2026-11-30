@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { layoutWorld } from '../layout'
 import { fixtures, FIXTURE_NOW } from '../fixtures'
-import { RISE_DEPTH, risingKeys, tileLook, tilesOf } from './tiles'
+import { RISE_DEPTH, risingKeys, signText, tileLook, tilesOf } from './tiles'
 import { TerrainTiles } from './TerrainTiles'
 
 const model = (n: number) => {
@@ -42,3 +42,10 @@ describe('unlock transitions', () => {
   })
 })
 describe('TerrainTiles', () => { it('is a function component', () => expect(typeof TerrainTiles).toBe('function')) })
+describe('week sign label', () => {
+  it('fits every week label on the plank on one line, never bigger than 64px', () => {
+    expect(signText('Week of May 4').size).toBe(46); expect(signText('Week of Sep 28').size).toBe(42)
+    for (const d of model(60).districts) expect(signText(d.label).size * d.label.length * 0.6).toBeLessThan(360) // ~0.6em per glyph
+    expect(signText('').size).toBe(64)
+  })
+})
