@@ -6,8 +6,8 @@ afterEach(() => { vi.restoreAllMocks(); localStorage.clear() })
 
 describe('decideMode', () => {
   it('uses 3D when capable', () => expect(decideMode(ok)).toEqual({ mode: '3d', reason: null }))
-  it('forces 2D for reduced motion even with stored 3D', () =>
-    expect(decideMode({ ...ok, reducedMotion: true, stored: '3d' })).toEqual({ mode: '2d', reason: 'reduced-motion' }))
+  it('keeps calm 3D for reduced motion', () => expect(decideMode({ ...ok, reducedMotion: true, stored: '3d' })).toEqual({ mode: '3d', reason: null }))
+  it.each([[{ webgl: false }, 'no-webgl'], [{ hardwareConcurrency: 2 }, 'low-end'], [{ stored: '2d' as const }, 'user']])('reduced motion keeps fallback %o', (o, reason) => expect(decideMode({ ...ok, reducedMotion: true, ...o }).reason).toBe(reason))
   it('forces 2D without WebGL', () =>
     expect(decideMode({ ...ok, webgl: false, stored: '3d' })).toEqual({ mode: '2d', reason: 'no-webgl' }))
   it.each([[{ hardwareConcurrency: 2 }], [{ deviceMemory: 2 }], [{ hardwareConcurrency: 1 }]])('forces 2D when low-end %o', (hw) =>

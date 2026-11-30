@@ -2,9 +2,11 @@ import type { CapabilityDecision, CapabilityInput, FallbackReason, GardenMode } 
 
 export const MODE_KEY = 'bloom:garden-mode'
 
-/** Forced fallbacks win over a saved 3D preference. Missing hardware hints never imply failure. */
+/**
+ * Wave 3 policy change: reduced motion no longer forces 2D; the 3D world goes calm instead. Only no-WebGL, weak
+ * hardware or an explicit 2D choice fall back. `reducedMotion`/'reduced-motion' stay in the frozen wave-2 types, unused.
+ */
 export function decideMode(i: CapabilityInput): CapabilityDecision {
-  if (i.reducedMotion) return { mode: '2d', reason: 'reduced-motion' }
   if (!i.webgl) return { mode: '2d', reason: 'no-webgl' }
   const low = (i.hardwareConcurrency !== undefined && i.hardwareConcurrency <= 2) ||
     (i.deviceMemory !== undefined && i.deviceMemory <= 2)
