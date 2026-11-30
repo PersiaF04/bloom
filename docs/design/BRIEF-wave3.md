@@ -74,3 +74,13 @@ world grows and changes over weeks. You open it to start a session and to look a
 Kind stays **hack** in .harness/project.json: no sign-in, no backend, no payments, no analytics. Small PRs
 (50-150 authored lines, never over 200; lockfiles and generated assets don't count), each green alone; modules
 under 300 lines. Original art only.
+
+## Tone (Persia, 2026-11-30): less feminine, more like the prototype
+"Fun and somewhat cute" means a cosy **game**, not a pretty one. Follow the direction-B prototype
+(docs/design/direction-b/): pond-green ground, coin-yellow actions, chunky Lilita One, a sturdy game HUD.
+- The world reads as a garden **island you build**: trees, bushes, rocks, wood and stone, paths, fences, a
+  windmill or greenhouse as landmarks. Flowers are one species among many, never the theme.
+- No pink-first palette, no hearts, sparkles, petals drifting across the screen, script type or "dear"/"spell" copy.
+  Accents stay coin-yellow and warm greens; the one bloom colour comes from the plant spec.
+- Effects are punchy and physical (drop, bounce, dust puff, leaves), not glittery.
+- Copy is plain and confident: "Start focusing", "Plant grown", "Level 4: Sunflower unlocked".
