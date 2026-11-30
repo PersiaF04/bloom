@@ -1,0 +1,35 @@
+# Wave-2 TARGET architecture (today: timer, sessions, 2D garden, share; rest planned); at: [column, row] places boxes.
+elements:
+  - {id: user, kind: person, name: Focuser, desc: Person who focuses and grows plants, at: [0, 1]}
+  - {id: bloom, kind: system, name: Bloom, desc: Focus timer that grows a garden}
+  - {id: app, kind: container, parent: bloom, name: Browser app, desc: React 19 + Vite single page app, at: [1, 1]}
+  - {id: store, kind: container, parent: bloom, name: Browser storage, desc: localStorage for sessions and preferences, at: [4, 1]}
+  - {id: vercel, kind: external, name: Vercel, desc: Hosts production and PR previews, at: [1, 0]}
+  - {id: ci, kind: external, name: GitHub Actions CI, desc: Typecheck, lint, tests, e2e, at: [0, 0]}
+  - {id: hud, kind: component, parent: app, name: HUD, desc: Stat chips, session log and week grid, at: [2, 0]}
+  - {id: timer, kind: component, parent: app, name: Timer, desc: Seed tray and focus countdown, at: [2, 1]}
+  - {id: prefs, kind: component, parent: app, name: Capability and preferences, desc: Chooses 2D or 3D and remembers the toggle, at: [2, 2]}
+  - {id: sessions, kind: component, parent: app, name: Session store, desc: Completed and abandoned sessions, at: [3, 1]}
+  - {id: garden2d, kind: component, parent: app, name: 2D renderer, desc: SVG garden and fallback, at: [3, 2]}
+  - {id: garden3d, kind: component, parent: app, name: 3D renderer, desc: Lazy R3F island with plants and pins, at: [3, 0]}
+  - {id: share, kind: component, parent: app, name: Share and export, desc: Exports the garden as PNG, at: [4, 2]}
+relationships:
+  - {from: user, to: hud, label: Starts a seed packet}
+  - {from: vercel, to: app, label: Serves the bundle}
+  - {from: ci, to: vercel, label: Gates deploys}
+  - {from: app, to: store, label: Reads and writes}
+  - {from: hud, to: timer, label: Starts and gives up}
+  - {from: timer, to: sessions, label: Records finished or abandoned}
+  - {from: sessions, to: store, label: Persists}
+  - {from: prefs, to: store, label: Remembers toggle}
+  - {from: prefs, to: garden2d, label: Selects fallback}
+  - {from: prefs, to: garden3d, label: Selects and lazy-loads}
+  - {from: hud, to: sessions, label: Reads sessions}
+  - {from: hud, to: garden3d, label: Hosts and pins to log}
+  - {from: hud, to: garden2d, label: Hosts}
+  - {from: share, to: garden3d, label: Captures canvas}
+  - {from: share, to: garden2d, label: Captures SVG}
+views:
+  - {id: context, title: System context, include: [user, bloom, vercel, ci]}
+  - {id: container, title: Containers, include: [user, app, store, vercel, ci]}
+  - {id: component, title: Components of the browser app, include: [user, hud, timer, prefs, sessions, garden2d, garden3d, share, store]}
