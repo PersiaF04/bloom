@@ -45,4 +45,14 @@ describe('ShareScreen', () => {
     expect(screen.getByRole('button', { name: /copy/i })).toBeDisabled()
     expect(screen.getByText(/Sample card, no focus time earned/)).toBeInTheDocument()
   })
+
+  it('uses the world capture when given and leaves the 2D render unused', async () => {
+    stubUrl()
+    const capture = vi.fn().mockResolvedValue(png)
+    const render2d = vi.fn()
+    render(<ShareScreen sessions={sessions} capture={capture} render={render2d} />)
+    await screen.findByRole('alert') // composeGarden rejects the 1-byte fake PNG decode, proving the capture path ran
+    expect(capture).toHaveBeenCalled()
+    expect(render2d).not.toHaveBeenCalled()
+  })
 })

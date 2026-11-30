@@ -20,12 +20,12 @@ export const CameraRig = forwardRef<CameraApi, CameraRigProps>(function CameraRi
     if (snap || props.current.reducedMotion) cur.current = { ...goal.current }
   }
   useImperativeHandle(ref, () => ({
-    home: () => set({ ...props.current.home, zoom: fitZoom(props.current.bounds, props.current.size.width, props.current.size.height) }),
+    home: () => set({ ...props.current.home, zoom: fitZoom(props.current.bounds, props.current.size.width, props.current.size.height, props.current.home) }),
     focus: (x, z, zoom) => set({ x, z, zoom: zoom ?? goal.current.zoom }),
     target: () => ({ ...goal.current }),
   }))
 
-  useEffect(() => { set({ ...home, zoom: fitZoom(bounds, size.width, size.height) }, true) }, [])
+  useEffect(() => { set({ ...home, zoom: fitZoom(bounds, size.width, size.height, home) }, true) }, [])
 
   useEffect(() => {
     const el = gl.domElement

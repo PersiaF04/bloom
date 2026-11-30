@@ -36,3 +36,12 @@ export function effectPose(type: 'drop' | 'bloom' | 'wilt' | 'bounce', k: number
   if (type === 'wilt') return { scale: [1, 1 - 0.3 * c, 1], y: 0, opacity: 1 }
   return { scale: growScale(c), y: type === 'bounce' ? Math.sin(c * Math.PI) * 0.25 : 0, opacity: 1 }
 }
+
+/** The halo that marks a just-planted seedling: 8 s, gently pulsing, fading out over the last 1.5 s; null when gone.
+ *  Reduced motion keeps it still (no pulse) but still marks the new plant. */
+export const HALO_MS = 8000
+export function haloLook(ageMs: number, reduced: boolean): { scale: number; opacity: number } | null {
+  if (ageMs < 0 || ageMs >= HALO_MS) return null
+  const opacity = 0.85 * Math.min(1, (HALO_MS - ageMs) / 1500)
+  return { scale: reduced ? 1 : 1 + 0.12 * Math.sin(ageMs / 220), opacity }
+}

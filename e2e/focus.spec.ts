@@ -33,7 +33,8 @@ test.describe('focus flow', () => {
 
   test('confirmed give-up wilts the seedling and earns nothing', async ({ page }, info) => {
     await page.goto('/?debug=1')
-    await page.getByRole('radio', { name: /^1 min/ }).check()
+    // 15 debug-minutes (15 s): the give-up/keep-going round trip must not race a 1 s session under software WebGL.
+    await page.getByRole('radio', { name: /^15 min/ }).check()
     await page.getByRole('button', { name: 'Start focusing' }).click()
     await page.getByRole('button', { name: 'Give up' }).click()
     await page.getByRole('button', { name: 'Keep going' }).click()
