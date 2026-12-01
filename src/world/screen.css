@@ -46,6 +46,8 @@
 .ws [data-testid='coach-mark'] > :is(p, h2) { flex: 1 1 100%; margin: 0; } .ws [data-testid='coach-mark'] h2 { font: 400 1.375rem/1.1 var(--font-display); }
 .ws [data-testid='coach-mark'] button { min-height: 44px; min-width: 44px; padding: .5rem 1rem; border-radius: var(--radius-m); border: 2px solid var(--color-rule); background: var(--color-white); color: var(--color-ink); font: 500 1rem/1 var(--font-sans); cursor: pointer; }
 .ws-week summary { list-style: none; background: var(--color-white); color: var(--color-ink); border-color: var(--color-rule); }
+/* Desktop: the coach card sits at the top of the right column and the log moves down below it while the tour runs. */
+@media (min-width: 901px) { .ws:has([data-testid='coach-mark']) .ws-side { top: calc(var(--hud-top) + var(--coach-h, 13rem) + 1.25rem); max-height: calc(100% - var(--hud-top) - var(--coach-h, 13rem) - 3rem); } }
 @media (max-width: 900px) {
   .ws { --side: 0px; } .ws-top { padding: .75rem; gap: .5rem; } .ws-brand { font-size: 1.5rem; }
   .ws-chips li { padding: .25rem .625rem; } .ws-chips strong { font-size: 1rem; } .ws-tools button { min-height: 40px; padding: .375rem .75rem; font-size: .875rem; }

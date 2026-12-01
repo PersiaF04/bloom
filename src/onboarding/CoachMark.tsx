@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { TOUR_STEPS, clampStep, isTourDismissed, setTourDismissed } from './tour'
 
 /** Dismissible 3-step coach mark. `replayKey` changes to replay it; focus returns to the opener on close. */
@@ -14,6 +14,15 @@ export function useTour() {
 export function CoachMark({ tour }: { tour: ReturnType<typeof useTour> }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => { if (tour.open) ref.current?.focus({ preventScroll: true }) }, [tour.open])
+  useLayoutEffect(() => { // publish the card's height as --coach-h on its container, so HUD panels can make room for it
+    const el = ref.current, host = el?.parentElement
+    if (!el || !host) return
+    const set = () => host.style.setProperty('--coach-h', `${Math.ceil(el.getBoundingClientRect().height)}px`)
+    set()
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(set)
+    ro?.observe(el)
+    return () => { ro?.disconnect(); host.style.removeProperty('--coach-h') }
+  }, [tour.open])
   if (!tour.open) return null
   const s = TOUR_STEPS[tour.step], last = tour.step === TOUR_STEPS.length - 1
   return (
