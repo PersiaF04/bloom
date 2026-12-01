@@ -54,7 +54,7 @@ function PlantList({ world }: { world: WorldSession }) {
 export function WorldScreen({ world: s, debug = false, nav, onTaskChange, viewport, share }: WorldScreenProps) {
   const mode = useGardenMode()
   const root = useRef<HTMLDivElement>(null), insets = useHudInsets(root)
-  const [settings, setSettings] = useState(false), tour = useTour(), [logOpen] = useState(wideScreen)
+  const [settings, setSettings] = useState(false), tour = useTour(), [logOpen] = useState(wideScreen), [menu, setMenu] = useState(false)
   const hud = { '--hud-top': `${insets.top}px`, '--hud-bottom': `${insets.bottom}px` } as CSSProperties
   const { model, selection, replay, state } = s
   const spec = useMemo(() => generatePlantSpec(state.startedAt ?? 0, state.minutes || 25, 12), [state.startedAt, state.minutes])
@@ -75,7 +75,10 @@ export function WorldScreen({ world: s, debug = false, nav, onTaskChange, viewpo
           <p className="ws-brand">Bloom</p>
           {nav}
           <Chips world={s} />
-          <div className="ws-tools" role="group" aria-label="World tools">
+          {/* Phones fold the tools into a menu (CSS hides the button on desktop); picking a tool closes it. */}
+          <button type="button" className="ws-menu" aria-expanded={menu} aria-controls="ws-tools" onClick={() => setMenu(!menu)}>Menu</button>
+          <div id="ws-tools" className="ws-tools" role="group" aria-label="World tools" data-open={menu ? '' : undefined}
+            onClick={(e) => { if ((e.target as HTMLElement).closest('button')) setMenu(false) }} onKeyDown={(e) => { if (e.key === 'Escape') setMenu(false) }}>
             <button type="button" data-testid="world-home" onClick={() => s.handle.current?.home()}>Home view</button>
             {share && <div data-testid="share-slot">{share}</div>}
             <ReplayTourButton onClick={tour.replay} />
