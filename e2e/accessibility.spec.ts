@@ -40,7 +40,8 @@ test('keyboard-only timer and dialog with focus restoration and visible focus', 
   await page.keyboard.press('Enter')
   await page.keyboard.press('Tab')
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('status')).toContainText('wilted')
+  // Other live regions (e.g. the 3D loading note) may be on screen too, so pick the one that says it wilted.
+  await expect(page.getByRole('status').filter({ hasText: 'wilted' })).toBeVisible()
 })
 
 test('controls have accessible names', async ({ page }) => {
