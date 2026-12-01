@@ -48,17 +48,29 @@
 .ws-week summary { list-style: none; background: var(--color-white); color: var(--color-ink); border-color: var(--color-rule); }
 /* Desktop: the coach card sits at the top of the right column and the log moves down below it while the tour runs. */
 @media (min-width: 901px) { .ws:has([data-testid='coach-mark']) .ws-side { top: calc(var(--hud-top) + var(--coach-h, 13rem) + 1.25rem); max-height: calc(100% - var(--hud-top) - var(--coach-h, 13rem) - 3rem); } }
+.ws-menu { display: none; }
+/* Phones: a compact HUD so the island keeps at least 40% of the screen. One top row (brand, nav, Menu) over one
+   scrollable chip row; tools in a menu; 2D/3D and the log toggle share a row; the tour card is a bottom sheet above
+   the tray (the replay bar steps aside while it shows); the tray is two rows. */
 @media (max-width: 900px) {
-  .ws { --side: 0px; } .ws-top { padding: .75rem; gap: .5rem; } .ws-brand { font-size: 1.5rem; }
-  .ws-chips li { padding: .25rem .625rem; } .ws-chips strong { font-size: 1rem; } .ws-tools button { min-height: 40px; padding: .375rem .75rem; font-size: .875rem; }
-  .ws-stage .gv-toggle, .ws-field > .ws-sample { left: .75rem; } .ws-field > .ws-sample { top: calc(var(--hud-top) + 3.75rem); font-size: 1rem; }
-  .ws [data-testid='coach-mark'] { top: auto; right: auto; left: 50%; bottom: calc(var(--hud-bottom) + 4.5rem); transform: translateX(-50%); width: calc(100vw - 1.5rem); }
-  .ws-side { right: .75rem; width: calc(100% - 1.5rem); max-height: calc(100% - var(--hud-top) - var(--hud-bottom) - 1rem); padding: .25rem .75rem; } .ws-side .hud-toggle { font-size: 1.125rem; }
-  .ws-replay { left: .75rem; bottom: calc(var(--hud-bottom) + .5rem); width: calc(100% - 1.5rem); }
+  .ws { --side: 0px; } .ws-top { padding: .5rem .75rem; gap: .375rem .75rem; } .ws-brand { font-size: 1.5rem; } .ws-top nav { margin-right: auto; }
+  .ws-chips { order: 3; flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .ws-chips li { flex: none; padding: .25rem .625rem; } .ws-chips strong { font-size: 1rem; }
+  .ws-chips .ws-sample { display: flex; order: -1; } .ws-field > .ws-sample { display: none; }
+  .ws-menu { display: block; min-height: 40px; padding: .375rem .875rem; border-radius: var(--radius-m); border: 2px solid oklch(0.5 0.07 170); background: var(--color-ground-2); color: var(--color-ink-on-ground); font: 500 .9375rem/1 var(--font-sans); cursor: pointer; }
+  .ws-menu[aria-expanded='true'] { background: var(--color-coin); color: var(--color-on-coin); border-color: var(--color-on-coin); }
+  .ws-tools { position: absolute; z-index: 6; top: calc(100% - .25rem); right: .75rem; flex-direction: column; padding: .5rem; border-radius: var(--radius-l); background: var(--color-panel); box-shadow: 0 5px 0 oklch(0.3 0.06 170); }
+  .ws-top:has(.ws-tools[data-open]) { z-index: 7; } .ws-tools:not([data-open]) { display: none; } .ws-tools button { width: 100%; text-align: left; }
+  .ws-stage .gv-toggle { left: .75rem; top: calc(var(--hud-top) + .25rem); }
+  .ws-side { right: .75rem; top: calc(var(--hud-top) + .25rem); width: calc(100% - 1.5rem); max-height: calc(100% - var(--hud-top) - var(--hud-bottom) - 1rem); padding: .125rem .75rem; } .ws-side .hud-toggle { min-height: 40px; font-size: 1.125rem; }
+  .ws-replay { left: .75rem; bottom: calc(var(--hud-bottom) + .5rem); width: calc(100% - 1.5rem); padding: .25rem .5rem; } .ws-replay button { min-height: 40px; }
+  .ws:has([data-testid='coach-mark']) .ws-replay { display: none; }
+  .ws [data-testid='coach-mark'] { top: auto; right: .5rem; left: .5rem; bottom: calc(var(--hud-bottom) + .5rem); width: auto; gap: .375rem; padding: .75rem 1rem; border-radius: var(--radius-l) var(--radius-l) var(--radius-m) var(--radius-m); }
+  .ws [data-testid='coach-mark'] h2 { font-size: 1.125rem; } .ws [data-testid='coach-mark'] > p { font-size: .9375rem; } .ws [data-testid='coach-mark'] button { min-height: 40px; padding: .375rem .875rem; }
   .ws-tray { left: .5rem; right: .5rem; bottom: .5rem; }
-  .ws-tray .tray-embedded { grid-template-columns: minmax(0, 1fr); padding: 8px 10px; border-radius: 14px; }
+  .ws-tray .tray-embedded { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; padding: 8px 10px; border-radius: 14px; }
+  .ws-tray .tray-embedded > [role='status'] { font-size: .875rem; } .ws-tray .tray-task { grid-column: 1 / -1; }
   .ws-tray .tray-task > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* label stays for assistive tech */ .ws-tray .tray-task input { padding: 6px 10px; }
-  .ws-tray .packets { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 4px; } /* every chip visible, no sideways scroll */
-  .ws-tray .packet { min-width: 0; padding: 4px 2px; } .ws-tray .packet label { font-size: .95rem; white-space: nowrap; } .ws-tray .packet small { display: none; }
-  .ws-tray .go { width: 100%; max-width: none; padding: 10px 16px; font-size: 1.25rem; }
+  .ws-tray .packets { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; } /* every chip visible, no sideways scroll */
+  .ws-tray .packet { min-width: 0; padding: 6px 2px; } .ws-tray .packet label { font-size: .875rem; white-space: nowrap; overflow: hidden; } .ws-tray .packet small { display: none; }
+  .ws-tray .go { width: auto; max-width: none; padding: 8px 14px; font-size: 1.125rem; white-space: nowrap; }
 }
