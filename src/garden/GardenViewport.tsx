@@ -28,6 +28,8 @@ export interface GardenViewportProps {
   loadWorld?: () => Promise<{ default: WorldRenderer }>
   /** HUD px over the world canvas, so the camera frames the island in the free band. */
   insets?: WorldCanvasProps['insets']
+  /** Extra in-scene layers for the world canvas (the team island's banners). */
+  layers?: WorldCanvasProps['children']
   sessions: Session[]
   abandoned?: AbandonedAttempt[]
   /** Test seams: a mode decision and a renderer loader. */
@@ -41,11 +43,11 @@ const when = (ms: number) => new Date(ms).toLocaleDateString(undefined, { dateSt
  *  the timer's outcome ("Well done" / "wilted"), which must stay the screen's one polite announcement. */
 const loadingCopy = <p aria-busy="true" className="gv-stage gv-loading">Growing your 3D garden…</p>
 
-function WorldStage({ props, reducedMotion }: { props: Pick<GardenViewportProps, 'world' | 'selection' | 'onReady' | 'loadWorld' | 'insets'>; reducedMotion: boolean }) {
+function WorldStage({ props, reducedMotion }: { props: Pick<GardenViewportProps, 'world' | 'selection' | 'onReady' | 'loadWorld' | 'insets' | 'layers'>; reducedMotion: boolean }) {
   const World = useMemo(() => lazy(props.loadWorld ?? loadWorldCanvas), [props.loadWorld])
   return (
     <Suspense fallback={loadingCopy}>
-      <World model={props.world!} reducedMotion={reducedMotion} selection={props.selection} onReady={props.onReady} insets={props.insets} />
+      <World model={props.world!} reducedMotion={reducedMotion} selection={props.selection} onReady={props.onReady} insets={props.insets}>{props.layers}</World>
     </Suspense>
   )
 }
