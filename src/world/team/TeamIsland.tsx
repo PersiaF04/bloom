@@ -18,6 +18,11 @@ function Banner({ d }: { d: TeamDistrict }) {
   )
 }
 
+/** Every member's banner, as an extra layer over the team world model (see useTeamWorld). */
+export function TeamBanners({ districts }: { districts: readonly TeamDistrict[] }) {
+  return <group name="team-banners">{districts.map((d) => <Banner key={d.memberId} d={d} />)}</group>
+}
+
 /** The team view's scene content (inside the world Canvas): one district per member with banner and name sign, and
  *  everyone's shared plants on the existing instanced renderer, so a new teammate plant drops and bounces in. */
 export function TeamIsland({ members, plants, now, reduced = false, onPick }: TeamIslandProps) {
@@ -27,7 +32,7 @@ export function TeamIsland({ members, plants, now, reduced = false, onPick }: Te
   return (
     <group name="team-island">
       <TerrainTiles model={layout} hydrated reduced={reduced} />
-      {layout.districts.map((d) => <Banner key={d.memberId} d={d} />)}
+      <TeamBanners districts={layout.districts} />
       <WorldPlants plants={world} active={null} reduced={reduced} onPick={onPick} />
     </group>
   )
