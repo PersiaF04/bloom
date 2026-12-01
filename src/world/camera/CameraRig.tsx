@@ -30,7 +30,7 @@ export const CameraRig = forwardRef<CameraApi, CameraRigProps>(function CameraRi
   useEffect(() => { // first frame, and once when the HUD is first measured; later HUD resizes must not reset focus/pan/zoom
     if (shouldRefitOnInsets(seen.current, insets)) set(fit(), true)
     seen.current = { top: insets.top, bottom: insets.bottom }
-  }, [insets.top, insets.bottom])
+  }, [insets.top, insets.bottom, insets.right])
 
   useEffect(() => {
     const el = gl.domElement

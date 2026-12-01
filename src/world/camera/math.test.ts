@@ -42,8 +42,8 @@ describe('camera math', () => {
   })
   it('frames the island in the free band between the headline and the tray, centred there', () => {
     const l = layoutWorld([{ id: 'a', at: 0, kind: 'session' }], undefined, 0)
-    for (const [w, h, top, bottom] of [[1440, 900, 200, 40], [390, 844, 180, 60]]) {
-      const insets = { top, bottom }, zoom = framedZoom(l.bounds, w, h, l.home, insets), at = lookPoint({ ...l.home, zoom }, insets)
+    for (const [w, h, top, bottom, right] of [[1440, 900, 200, 40, 0], [390, 844, 180, 60, 0], [1440, 900, 76, 153, 408]]) {
+      const insets = { top, bottom, right }, zoom = framedZoom(l.bounds, w, h, l.home, insets), at = lookPoint({ ...l.home, zoom }, insets)
       const cam = new OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, 0.1, 400), r = 60 * Math.cos(ELEVATION)
       cam.position.set(at.x + r * Math.sin(AZIMUTH), 60 * Math.sin(ELEVATION), at.z + r * Math.cos(AZIMUTH))
       cam.zoom = zoom; cam.lookAt(at.x, 0, at.z); cam.updateProjectionMatrix(); cam.updateMatrixWorld()
@@ -52,6 +52,9 @@ describe('camera math', () => {
       expect(Math.min(...ys), `${w}x${h}`).toBeGreaterThan(top) // clear of the headline
       expect(Math.max(...ys), `${w}x${h}`).toBeLessThan(h - bottom) // clear of the tray
       expect(py(l.home.x, l.home.z)).toBeCloseTo(top + (h - top - bottom) / 2, 0) // home sits mid-band
+      const px = (x: number, z: number) => (new Vector3(x, 0, z).project(cam).x + 1) * w / 2, xs = [l.bounds.minX, l.bounds.maxX].flatMap((x) => [l.bounds.minZ, l.bounds.maxZ].map((z) => px(x, z)))
+      expect(Math.max(...xs), `${w}x${h}`).toBeLessThan(w - right) // clear of the log column
+      expect(px(l.home.x, l.home.z)).toBeCloseTo((w - right) / 2, 0) // and centred left of it
     }
   })
   it('wheel and pinch zoom are monotonic and clamped', () => {
