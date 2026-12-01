@@ -2,10 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createAudioEngine, type AudioEngine } from '../audio/engine'
 import { captureTask, loadTaskNames } from '../focus/taskMetadata'
 import { useFocus, type FocusOptions } from '../focus/useFocus'
+import { sampleSessions } from '../onboarding/sample'
 import { showSample } from '../onboarding/tour'
 import { levelUps } from '../progression/model'
 import { usePreferences } from '../settings/preferences'
-import type { Session } from '../contracts'
 import type { LevelUp, SelectSource, TaskNames, WorldHandle, WorldLayout } from './contracts'
 import type { WorldContextValue } from './context'
 import { buildWorld, type LiveInput } from './model'
@@ -18,10 +18,6 @@ export interface WorldSessionOptions extends FocusOptions {
   remount?: () => void
   audio?: AudioEngine
 }
-const DAY = 864e5
-/** Sample garden: a week of earned-looking sessions that are never saved or counted. */
-const sampleSessions = (now: number): Session[] =>
-  [25, 50, 15, 25, 25, 50].map((m, i) => ({ id: `sample-${i + 1}`, minutes: m, startedAt: now - (6 - i) * DAY, finishedAt: now - (6 - i) * DAY + m * 6e4, seed: 9000 + i }))
 
 export type WorldSession = ReturnType<typeof useWorldSession>
 
