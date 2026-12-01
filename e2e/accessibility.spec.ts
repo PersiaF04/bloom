@@ -40,7 +40,7 @@ test('keyboard-only timer and dialog with focus restoration and visible focus', 
   await page.keyboard.press('Enter')
   await page.keyboard.press('Tab')
   await page.keyboard.press('Enter')
-  await expect(page.getByRole('status')).toContainText('wilted')
+  await expect(page.getByRole('status').filter({ hasText: 'wilted' })).toBeVisible()
 })
 
 test('controls have accessible names', async ({ page }) => {
