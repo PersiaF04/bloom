@@ -9,7 +9,13 @@ import { CoachMark, ReplayTourButton, useTour } from '../onboarding/CoachMark'
 import { SAMPLE_LABEL } from '../onboarding/tour'
 import { generatePlantSpec } from '../plants/generate'
 import { SettingsPanel } from '../settings/SettingsPanel'
+import { TeamDialog, inviteCodeFromUrl } from '../team/ui/TeamDialog'
+import { TeamToasts } from '../team/ui/TeamToasts'
+import { TeamToggle } from '../team/ui/TeamToggle'
+import { useTeam } from '../team/useTeam'
 import { ReplayBar } from './replay/ReplayBar'
+import { TeamBanners } from './team/TeamIsland'
+import { useTeamWorld } from './team/useTeamWorld'
 import { WorldProvider } from './context'
 import type { WorldPlant } from './contracts'
 import type { WorldSession } from './useWorldSession'
@@ -63,14 +69,23 @@ export function WorldScreen({ world: s, debug = false, nav, onTaskChange, viewpo
   if (!replay.active) stable.current = shown
   const names = Object.fromEntries(model.plants.map((p) => [p.id, p.task]))
   const up = s.levelUp
+  // Team island: only earned sessions are shared; the toggle swaps the stage to the team world model.
+  const earned = useMemo(() => model.plants.filter((p) => p.kind === 'session').map(asSession), [model.plants])
+  const team = useTeam({ sessions: earned, taskFor: (id) => names[id] })
+  const [teamOpen, setTeamOpen] = useState(() => !!inviteCodeFromUrl()), [teamView, setTeamView] = useState(false)
+  const teamWorld = useTeamWorld(model, team.members, team.plants), showTeam = teamView && !!team.membership
   useEffect(() => { // after the bloom, glide back so the new plant is seen on the whole island
     if (state.status !== 'done') return
     const t = setTimeout(() => s.handle.current?.home(), 1800)
     return () => clearTimeout(t)
   }, [state.status, s.handle])
+  useEffect(() => { // switching islands reframes the camera on the one now shown
+    const t = setTimeout(() => s.handle.current?.home(), 50)
+    return () => clearTimeout(t)
+  }, [showTeam, s.handle])
   return (
     <WorldProvider value={s}>
-      <div ref={root} className="ws" style={insets.top || insets.bottom ? hud : undefined} data-testid="world-screen" data-status={state.status}>
+      <div ref={root} className="ws" style={insets.top || insets.bottom ? hud : undefined} data-testid="world-screen" data-status={state.status} data-team={showTeam ? '' : undefined}>
         <header className="ws-top">
           <p className="ws-brand">Bloom</p>
           {nav}
@@ -82,6 +97,8 @@ export function WorldScreen({ world: s, debug = false, nav, onTaskChange, viewpo
             <button type="button" data-testid="world-home" onClick={() => s.handle.current?.home()}>Home view</button>
             {share && <div data-testid="share-slot">{share}</div>}
             <ReplayTourButton onClick={tour.replay} />
+            {team.membership && <TeamToggle team={showTeam} onChange={setTeamView} />}
+            <button type="button" aria-haspopup="dialog" aria-expanded={teamOpen} onClick={() => setTeamOpen(true)}>{team.membership ? 'Team members' : 'Team island'}</button>
             <button type="button" aria-haspopup="dialog" aria-expanded={settings} onClick={() => setSettings(true)}>Settings</button>
           </div>
         </header>
@@ -94,8 +111,8 @@ export function WorldScreen({ world: s, debug = false, nav, onTaskChange, viewpo
         <main className="ws-board">
           <section className="ws-field" aria-labelledby="ws-h">
             <h1 id="ws-h" className="sr-only">Grow your island, one session at a time.</h1>
-            {model.sample && <p role="note" className="ws-sample">{SAMPLE_LABEL}</p>}
-            <div className="ws-stage">{viewport ? viewport(shown) : <GardenViewport sessions={shown} world={model} selection={selection} onReady={(h) => { s.handle.current = h }} insets={insets} />}</div>
+            {model.sample && !showTeam && <p role="note" className="ws-sample">{SAMPLE_LABEL}</p>}
+            <div className="ws-stage">{viewport ? viewport(shown) : <GardenViewport sessions={shown} world={showTeam ? teamWorld.model : model} layers={showTeam ? <TeamBanners districts={teamWorld.layout.districts} /> : undefined} selection={selection} onReady={(h) => { s.handle.current = h }} insets={insets} />}</div>
             {mode.mode !== '2d' && <PlantList world={s} />}
             <div className="ws-replay"><ReplayBar replay={replay} disabled={model.active !== null} /></div>
           </section>
@@ -110,6 +127,9 @@ export function WorldScreen({ world: s, debug = false, nav, onTaskChange, viewpo
         </main>
         <CoachMark tour={tour} />
         <SettingsPanel open={settings} onClose={() => setSettings(false)} onChanged={s.refresh} view={mode.mode} onView={mode.setPreferred} />
+        <TeamDialog open={teamOpen} onClose={() => setTeamOpen(false)} team={team} now={model.now} />
+        {/* Mounted only once live, so the first poll primes the toasts instead of replaying everyone's history. */}
+        {team.membership && team.status === 'live' && <TeamToasts plants={team.plants} selfId={team.membership.memberId} />}
       </div>
     </WorldProvider>
   )
