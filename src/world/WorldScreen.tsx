@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { Session, TimerProps } from '../contracts'
 import { FocusScreen } from '../focus/FocusScreen'
 import { GardenViewport } from '../garden/GardenViewport'
@@ -13,6 +13,7 @@ import { ReplayBar } from './replay/ReplayBar'
 import { WorldProvider } from './context'
 import type { WorldPlant } from './contracts'
 import type { WorldSession } from './useWorldSession'
+import { useHudInsets } from './useHudInsets'
 import './screen.css'
 
 /** world: the one session owned by Root (a running session survives route changes). nav: main navigation for the top bar.
@@ -20,6 +21,8 @@ import './screen.css'
 export interface WorldScreenProps { world: WorldSession; debug?: boolean; nav?: ReactNode; onTaskChange?: (task: string) => void; viewport?: (sessions: Session[]) => ReactNode; share?: ReactNode }
 const asSession = (p: WorldPlant): Session => ({ id: p.id, minutes: p.minutes, startedAt: p.at - p.minutes * 6e4, finishedAt: p.at, seed: p.spec.spec.seed })
 const hm = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`)
+/** The floating log starts open on desktop and closed on phones, where it would cover the island. */
+const wideScreen = () => typeof window === 'undefined' || !window.matchMedia || window.matchMedia('(min-width: 901px)').matches
 const when = (ms: number) => new Date(ms).toLocaleDateString(undefined, { dateStyle: 'medium' })
 
 /** HUD chips counted from earned sessions only (the model's progression never counts samples). */
@@ -50,7 +53,9 @@ function PlantList({ world }: { world: WorldSession }) {
 /** Product screen: full world, game HUD, session log, replay, settings and the first-run tour around the seed tray. */
 export function WorldScreen({ world: s, debug = false, nav, onTaskChange, viewport, share }: WorldScreenProps) {
   const mode = useGardenMode()
-  const [settings, setSettings] = useState(false), tour = useTour()
+  const root = useRef<HTMLDivElement>(null), insets = useHudInsets(root)
+  const [settings, setSettings] = useState(false), tour = useTour(), [logOpen] = useState(wideScreen)
+  const hud = { '--hud-top': `${insets.top}px`, '--hud-bottom': `${insets.bottom}px` } as CSSProperties
   const { model, selection, replay, state } = s
   const spec = useMemo(() => generatePlantSpec(state.startedAt ?? 0, state.minutes || 25, 12), [state.startedAt, state.minutes])
   const shown = model.plants.filter((p) => p.kind === 'session' || p.kind === 'sample').map(asSession)
@@ -65,7 +70,7 @@ export function WorldScreen({ world: s, debug = false, nav, onTaskChange, viewpo
   }, [state.status, s.handle])
   return (
     <WorldProvider value={s}>
-      <div className="ws" data-testid="world-screen" data-status={state.status}>
+      <div ref={root} className="ws" style={insets.top || insets.bottom ? hud : undefined} data-testid="world-screen" data-status={state.status}>
         <header className="ws-top">
           <p className="ws-brand">Bloom</p>
           {nav}
@@ -87,7 +92,7 @@ export function WorldScreen({ world: s, debug = false, nav, onTaskChange, viewpo
           <section className="ws-field" aria-labelledby="ws-h">
             <h1 id="ws-h" className="sr-only">Grow your island, one session at a time.</h1>
             {model.sample && <p role="note" className="ws-sample">{SAMPLE_LABEL}</p>}
-            <div className="ws-stage">{viewport ? viewport(shown) : <GardenViewport sessions={shown} world={model} selection={selection} onReady={(h) => { s.handle.current = h }} />}</div>
+            <div className="ws-stage">{viewport ? viewport(shown) : <GardenViewport sessions={shown} world={model} selection={selection} onReady={(h) => { s.handle.current = h }} insets={insets} />}</div>
             {mode.mode !== '2d' && <PlantList world={s} />}
             <div className="ws-replay"><ReplayBar replay={replay} disabled={model.active !== null} /></div>
           </section>
@@ -96,7 +101,7 @@ export function WorldScreen({ world: s, debug = false, nav, onTaskChange, viewpo
               onStart={((m: number) => s.start(m)) as TimerProps['onStart']} onCancel={s.giveUp} onTaskChange={onTaskChange} />
           </div>
           <aside className="ws-side">
-            <SessionLog sessions={shown} tasks={names} selectedId={selection.selectedId} onSelect={(id) => selection.select(id, 'list')} />
+            <SessionLog defaultOpen={logOpen} sessions={shown} tasks={names} selectedId={selection.selectedId} onSelect={(id) => selection.select(id, 'list')} />
             <details className="ws-week"><summary>This week</summary><WeekGrid sessions={stable.current} now={model.now} /></details>
           </aside>
         </main>

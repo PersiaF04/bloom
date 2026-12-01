@@ -27,6 +27,21 @@ export function fitZoom(b: Bounds, width: number, height: number, at?: { x: numb
   return clampZoom(Math.min(width / 2 / sx, height / 2 / sy))
 }
 
+/** Screen px the HUD covers over the canvas: the headline/top bar above and the seed tray below. */
+export interface Insets { top: number; bottom: number; right?: number } // right: a floating side panel (session log)
+export const NO_INSETS: Insets = { top: 0, bottom: 0 }
+/** Re-frame (snap home) only on the first HUD measurement, never when a measured HUD later resizes. */
+export const shouldRefitOnInsets = (prev: Insets | null, next: Insets) =>
+  prev === null || (prev.top === 0 && prev.bottom === 0 && (next.top !== 0 || next.bottom !== 0))
+/** Fit zoom for the free band between the HUD insets, so the island never sits under the headline or the tray. */
+export const framedZoom = (b: Bounds, width: number, height: number, at: { x: number; z: number }, i: Insets) =>
+  fitZoom(b, Math.max(1, width - (i.right ?? 0)), Math.max(1, height - i.top - i.bottom), at)
+/** Where the camera looks so that `t` appears centred in that free band, not in the middle of the canvas. */
+export function lookPoint(t: CameraTarget, i: Insets): { x: number; z: number } {
+  const o = panDelta(-(i.right ?? 0) / 2, (i.top - i.bottom) / 2, t.zoom)
+  return { x: t.x + o.x, z: t.z + o.z }
+}
+
 /** Frame-rate independent exponential smoothing. */
 export const damp = (cur: number, goal: number, lambda: number, dt: number) =>
   goal + (cur - goal) * Math.exp(-lambda * dt)

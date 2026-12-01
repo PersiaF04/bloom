@@ -14,8 +14,10 @@ test.describe('focus flow', () => {
     await page.goto('/?debug=1')
     await page.getByRole('radio', { name: /^1 min/ }).check()
     await page.getByRole('button', { name: 'Start focusing' }).click()
-    await expect(page.getByRole('status')).toContainText('left')
-    await expect(page.getByRole('status')).toContainText('Well done', { timeout: 15_000 })
+    // The lazy 3D garden's loading note is also role=status while it streams in; target the timer's.
+    const timerStatus = page.getByRole('status').filter({ hasNotText: 'Growing your 3D garden' })
+    await expect(timerStatus).toContainText('left')
+    await expect(timerStatus).toContainText('Well done', { timeout: 15_000 })
     await page.screenshot({ path: info.outputPath('completion.png') })
 
     await page.getByRole('link', { name: 'Garden' }).click()

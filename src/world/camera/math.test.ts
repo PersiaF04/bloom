@@ -1,7 +1,7 @@
 import { OrthographicCamera, Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
 import { ZOOM_MAX, ZOOM_MIN, clampTarget, clampZoom, damp, step, fitZoom, isTap, keyVector, keyboardScoped, panDelta, pinchZoom, wheelZoom } from './math'
-import { AZIMUTH, ELEVATION } from './math'
+import { AZIMUTH, ELEVATION, framedZoom, lookPoint, shouldRefitOnInsets } from './math'
 import { layoutWorld } from '../layout'
 
 /** Projects the plot's corners through a real three.js camera posed like CameraRig; returns the largest |NDC|. */
@@ -40,6 +40,23 @@ describe('camera math', () => {
     const mid = [(many.bounds.minX + many.bounds.maxX) / 2, (many.bounds.minZ + many.bounds.maxZ) / 2]
     expect([many.home.x, many.home.z]).not.toEqual(mid) // the off-centre case the old centred fit cropped
   })
+  it('frames the island in the free band between the headline and the tray, centred there', () => {
+    const l = layoutWorld([{ id: 'a', at: 0, kind: 'session' }], undefined, 0)
+    for (const [w, h, top, bottom, right] of [[1440, 900, 200, 40, 0], [390, 844, 180, 60, 0], [1440, 900, 76, 153, 408]]) {
+      const insets = { top, bottom, right }, zoom = framedZoom(l.bounds, w, h, l.home, insets), at = lookPoint({ ...l.home, zoom }, insets)
+      const cam = new OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, 0.1, 400), r = 60 * Math.cos(ELEVATION)
+      cam.position.set(at.x + r * Math.sin(AZIMUTH), 60 * Math.sin(ELEVATION), at.z + r * Math.cos(AZIMUTH))
+      cam.zoom = zoom; cam.lookAt(at.x, 0, at.z); cam.updateProjectionMatrix(); cam.updateMatrixWorld()
+      const py = (x: number, z: number) => (1 - new Vector3(x, 0, z).project(cam).y) * h / 2 // screen px from the top
+      const ys = [l.bounds.minX, l.bounds.maxX].flatMap((x) => [l.bounds.minZ, l.bounds.maxZ].map((z) => py(x, z)))
+      expect(Math.min(...ys), `${w}x${h}`).toBeGreaterThan(top) // clear of the headline
+      expect(Math.max(...ys), `${w}x${h}`).toBeLessThan(h - bottom) // clear of the tray
+      expect(py(l.home.x, l.home.z)).toBeCloseTo(top + (h - top - bottom) / 2, 0) // home sits mid-band
+      const px = (x: number, z: number) => (new Vector3(x, 0, z).project(cam).x + 1) * w / 2, xs = [l.bounds.minX, l.bounds.maxX].flatMap((x) => [l.bounds.minZ, l.bounds.maxZ].map((z) => px(x, z)))
+      expect(Math.max(...xs), `${w}x${h}`).toBeLessThan(w - right) // clear of the log column
+      expect(px(l.home.x, l.home.z)).toBeCloseTo((w - right) / 2, 0) // and centred left of it
+    }
+  })
   it('wheel and pinch zoom are monotonic and clamped', () => {
     expect(wheelZoom(50, -100)).toBeGreaterThan(50)
     expect(wheelZoom(50, 100)).toBeLessThan(50)
@@ -74,5 +91,16 @@ describe('camera math', () => {
     expect(keyboardScoped({ target: document.createElement('textarea') })).toBe(false)
     expect(keyboardScoped({ target: document.createElement('div') })).toBe(true)
     expect(keyboardScoped({ target: document.body, metaKey: true })).toBe(false)
+  })
+})
+
+describe("shouldRefitOnInsets", () => {
+  it("refits on mount and on the first measurement only", () => {
+    expect(shouldRefitOnInsets(null, { top: 0, bottom: 0 })).toBe(true)
+    expect(shouldRefitOnInsets({ top: 0, bottom: 0 }, { top: 60, bottom: 133 })).toBe(true)
+  })
+  it("does not refit when a measured HUD resizes (tray height change after a session starts)", () => {
+    expect(shouldRefitOnInsets({ top: 60, bottom: 133 }, { top: 60, bottom: 108 })).toBe(false)
+    expect(shouldRefitOnInsets({ top: 60, bottom: 108 }, { top: 60, bottom: 133 })).toBe(false)
   })
 })

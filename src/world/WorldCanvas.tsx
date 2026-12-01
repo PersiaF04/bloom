@@ -4,7 +4,7 @@ import { Vector3, type Camera, type OrthographicCamera } from 'three'
 import { IslandScene, makeCapture } from '../garden3d/IslandScene'
 import type { CameraApi, Selection, WorldHandle, WorldModel } from './contracts'
 import { CameraRig } from './camera/CameraRig'
-import { fitZoom } from './camera/math'
+import { fitZoom, type Insets } from './camera/math'
 import { TerrainTiles } from './terrain/TerrainTiles'
 import { WorldPlants } from './plants'
 import { SelectedPlantCard } from './selection'
@@ -14,7 +14,7 @@ import { useLocalHour } from './atmosphere/clock'
 import { Creatures } from './creatures/Creatures'
 import { Decorations } from './decorations/Decorations'
 export interface WorldCanvasProps { model: WorldModel; selection?: Pick<Selection, 'selectedId' | 'select'>; reducedMotion?: boolean
-  onReady?: (h: WorldHandle) => void; children?: ReactNode } // children: extra in-scene layers (ambience)
+  onReady?: (h: WorldHandle) => void; children?: ReactNode; insets?: Insets } // insets: HUD px over the canvas // children: extra in-scene layers (ambience)
 type Three = Pick<RootState, 'gl' | 'scene' | 'camera' | 'size'>
 const ORTHO = { position: [40, 35, 40], zoom: 40, near: 0.1, far: 400 }
 /** The rig's camera moved to the home target and fit zoom; the live camera is never touched. */
@@ -31,7 +31,7 @@ function Bridge({ three, onFirstFrame }: { three: { current: Three | null }; onF
   useFrame(() => { if (frames.current++ === 1) onFirstFrame() }); return null
 }
 /** The 3D world: orthographic rig, tiles, instanced plants, effects, atmosphere, creatures, decorations, card. Lazy: default export. */
-const WorldCanvas = forwardRef<WorldHandle | null, WorldCanvasProps>(function WorldCanvas({ model, selection, reducedMotion = false, onReady, children }, ref) {
+const WorldCanvas = forwardRef<WorldHandle | null, WorldCanvasProps>(function WorldCanvas({ model, selection, reducedMotion = false, onReady, children, insets }, ref) {
   const three = useRef<Three | null>(null), rig = useRef<CameraApi>(null), hour = useLocalHour()
   const [ready, setReady] = useState(false), [hydrated, setHydrated] = useState(false), [clock, setClock] = useState<number>()
   useEffect(() => setHydrated(true), []) // tiles present at mount never rise
@@ -51,7 +51,7 @@ const WorldCanvas = forwardRef<WorldHandle | null, WorldCanvasProps>(function Wo
   const shown = plants === model.plants ? model : { ...model, plants }
   return (
     <IslandScene slots={{ camera: ORTHO, orthographic: true, lights: null, terrain: null, controls: null, attrs: { 'data-testid': 'world', 'data-ready': ready } }}>
-      <CameraRig ref={rig} bounds={model.bounds} home={model.home} reducedMotion={reducedMotion} />
+      <CameraRig ref={rig} bounds={model.bounds} home={model.home} reducedMotion={reducedMotion} insets={insets} />
       <Atmosphere bounds={model.bounds} reduced={reducedMotion} hour={hour} />
       <TerrainTiles model={model} hydrated={hydrated} reduced={reducedMotion} />
       <Decorations decorations={model.decorations} hour={hour} />

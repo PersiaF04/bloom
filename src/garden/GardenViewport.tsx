@@ -26,6 +26,8 @@ export interface GardenViewportProps {
   /** Receives the camera/capture handle once a frame has rendered. */
   onReady?: (h: WorldHandle) => void
   loadWorld?: () => Promise<{ default: WorldRenderer }>
+  /** HUD px over the world canvas, so the camera frames the island in the free band. */
+  insets?: WorldCanvasProps['insets']
   sessions: Session[]
   abandoned?: AbandonedAttempt[]
   /** Test seams: a mode decision and a renderer loader. */
@@ -35,13 +37,15 @@ export interface GardenViewportProps {
 
 const when = (ms: number) => new Date(ms).toLocaleDateString(undefined, { dateStyle: 'medium' })
 
-const loadingCopy = <p role="status" className="gv-stage gv-loading">Growing your 3D garden…</p>
+/** A busy placeholder, not a live region: the stage loads on every visit, and a second status region would talk over
+ *  the timer's outcome ("Well done" / "wilted"), which must stay the screen's one polite announcement. */
+const loadingCopy = <p aria-busy="true" className="gv-stage gv-loading">Growing your 3D garden…</p>
 
-function WorldStage({ props, reducedMotion }: { props: Pick<GardenViewportProps, 'world' | 'selection' | 'onReady' | 'loadWorld'>; reducedMotion: boolean }) {
+function WorldStage({ props, reducedMotion }: { props: Pick<GardenViewportProps, 'world' | 'selection' | 'onReady' | 'loadWorld' | 'insets'>; reducedMotion: boolean }) {
   const World = useMemo(() => lazy(props.loadWorld ?? loadWorldCanvas), [props.loadWorld])
   return (
     <Suspense fallback={loadingCopy}>
-      <World model={props.world!} reducedMotion={reducedMotion} selection={props.selection} onReady={props.onReady} />
+      <World model={props.world!} reducedMotion={reducedMotion} selection={props.selection} onReady={props.onReady} insets={props.insets} />
     </Suspense>
   )
 }
